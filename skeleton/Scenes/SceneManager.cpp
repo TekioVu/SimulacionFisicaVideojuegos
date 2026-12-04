@@ -52,6 +52,11 @@ void SceneManager::keyPress(unsigned char key, const physx::PxTransform& cameraT
         return; // Consumimos el evento para que no interfiera con la escena
     }
 
+    if (key == '6') {
+        changeScene("FinalScene");
+        return; 
+    }
+
    /* if (key == '0') {
         changeScene("P0S_Scene");
         return;
@@ -79,11 +84,6 @@ void SceneManager::keyPress(unsigned char key, const physx::PxTransform& cameraT
 
     if (key == '5') {
         changeScene("P5S_Scene");
-        return;
-    }
-
-    if (key == '6') {
-        changeScene("FinalScene");
         return;
     }*/
 

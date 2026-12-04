@@ -44,56 +44,26 @@ void Map::moveCharacter(double dt, Character* c)
     Cell cell = cellAt(pos);
     PxVec3 center = cellCenter(cell);
 
-    Cell front = { cell.r + (int)dir.z, cell.c + (int)dir.x };
-
     c->calcNewDir(cell.r, cell.c,
         canPass(cell.r - 1, cell.c), canPass(cell.r + 1, cell.c),
         canPass(cell.r, cell.c - 1), canPass(cell.r, cell.c + 1));
-    // Sin cambio de dirección: avanzar
-    if (!c->isDirectionModified()) {
-        stepForward(c, cell, front, dt);
-        return;
-    }
 
-    // Nueva dirección pedida
-    PxVec3 nd = c->getNextDirVector();
-    bool newDirFree = canPass(cell.r + (int)nd.z, cell.c + (int)nd.x);
+    if (c->isDirectionModified()) {
+        PxVec3 nd = c->getNextDirVector();
+        bool newDirFree = canPass(cell.r + (int)nd.z, cell.c + (int)nd.x);
 
-    // Parado o media vuelta: se puede girar al instante
-    if (newDirFree && (c->getActualDir() == Character::NONE || c->is180Turn())) {
-        c->rotateToNewDirection();
-        return;
-    }
-    if (c->is180Turn()) {            // media vuelta siempre posible: se vuelve por donde se vino
-        c->rotateToNewDirection();
-        return;
-    }
-
-    // Giro de 90º: solo al llegar al centro de la celda y si el hueco está libre
-    if (newDirFree) {
-        PxVec3 newPos = pos + dir * c->getSpeed() * (float)dt;
-        if (centerReached(newPos - center, dir)) {
-            c->setPosition(PxVec3(center.x, pos.y, center.z));   // centrar
+        if (c->is180Turn()) {
+            // Media vuelta: siempre posible, se vuelve por donde se vino
             c->rotateToNewDirection();
-            return;
         }
+        else if (newDirFree) {
+            // Parado: gira ya. Giro de 90º: solo cuando ya ha pasado el centro de la celda.
+            // No se teletransporta: la fuerza de centrado de steer() lo alinea con el nuevo pasillo.
+            if (c->getActualDir() == Character::NONE || centerReached(pos - center, dir))
+                c->rotateToNewDirection();
+        }
+        // Si no se puede girar todavia, sigue con la direccion actual (el muro lo para PhysX)
     }
 
-    // No se puede girar todavía: seguir recto si se puede
-    stepForward(c, cell, front, dt);
-}
-
-bool Map::stepForward(Character* c, Cell cell, Cell front, double dt)
-{
-    PxVec3 dir = c->getGridOrientation();
-    PxVec3 pos = c->getPosition();
-    PxVec3 center = cellCenter(cell);
-    PxVec3 delta = dir * c->getSpeed() * (float)dt;
-
-    if (centerReached((pos + delta) - center, dir) && !canPass(front.r, front.c)) {
-        c->setPosition(PxVec3(center.x, pos.y, center.z));   // tope contra el muro
-        return false;
-    }
-    c->move(delta);
-    return true;
+    c->steer(center);
 }

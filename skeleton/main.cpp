@@ -112,6 +112,7 @@ void initPhysics(bool interactive)
 	gEscenaP5.init(gPhysics, gScene);
 	gEjerciciosP5.init(gPhysics, gScene);
 	// Registrar las prácticas/escenas del curso
+	SceneManager::instance().registerScene<FinalScene>("FinalScene");
 	SceneManager::instance().registerScene<EmptyScene>("EscenaVacia");
 	SceneManager::instance().registerScene<P0S_Scene>("P0S_Scene");
 	SceneManager::instance().registerScene<P1S_Scene>("P1S_Scene");
@@ -119,7 +120,6 @@ void initPhysics(bool interactive)
 	SceneManager::instance().registerScene<P3S_Scene>("P3S_Scene");
 	SceneManager::instance().registerScene<P4S_Scene>("P4S_Scene");
 	SceneManager::instance().registerScene<P5S_Scene>("P5S_Scene");
-	SceneManager::instance().registerScene<FinalScene>("FinalScene");
 
 	// Cargar la escena inicial
 	SceneManager::instance().changeScene("EscenaVacia");

@@ -4,11 +4,14 @@
 class PacMan : public Character
 {
 public:
-    explicit PacMan(const Vector3D& pos);
+    PacMan(physx::PxPhysics* physics, physx::PxScene* scene, physx::PxMaterial* material,
+        const physx::PxVec3& pos);
     void keyPress(unsigned char key, const physx::PxTransform& camera);
     void update(double dt) override;
 
 private:
+    static constexpr float RADIUS = 4.0f;   // debe ser < BLOCK_SIZE (el pasillo mide 2*BLOCK_SIZE)
+
     enum class CamMode { FirstPerson, ThirdPerson, TopDown };
     void updateCamera(double dt);
     void cycleCamera();
@@ -20,8 +23,8 @@ private:
 
     physx::PxVec3 lastDir{ 0, 0, -1 };
     CamMode camMode = CamMode::ThirdPerson;
-    physx::PxVec3 camEye{ 0, 0, 0 };   
+    physx::PxVec3 camEye{ 0, 0, 0 };
     physx::PxVec3 camDir{ 0, 0, -1 };
     bool camInit = false;
-    float camSmooth = 6.0f;             
+    float camSmooth = 6.0f;
 };

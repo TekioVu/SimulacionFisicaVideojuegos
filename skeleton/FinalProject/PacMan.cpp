@@ -1,11 +1,10 @@
 #include "PacMan.h"
+#include <cctype>
+#include <cmath>
 
-PacMan::PacMan(const Vector3D& pos)
-    : Character(ParticleModel{
-          .pos = pos,
-          .color = Vector3D(1.0f, 1.0f, 0.0f),
-          .damping = 1.0f,
-          .radius = 4.0f })
+PacMan::PacMan(physx::PxPhysics* physics, physx::PxScene* scene, physx::PxMaterial* material,
+    const physx::PxVec3& pos)
+    : Character(physics, scene, material, pos, RADIUS, Vector4(1.0f, 1.0f, 0.0f, 1.0f))
 {
 }
 
@@ -68,10 +67,9 @@ void PacMan::keyPress(unsigned char key, const physx::PxTransform&)
         setNextDir(resolveDir(in));
 }
 
-
 void PacMan::update(double dt)
 {
-    //updateCamera(dt);
+    updateCamera(dt);
 }
 
 void PacMan::updateCamera(double dt)
@@ -83,7 +81,7 @@ void PacMan::updateCamera(double dt)
     if (!d.isZero()) lastDir = d;
     d = lastDir;
 
-    physx::PxVec3 p = pose.p;
+    physx::PxVec3 p = getPosition();
     physx::PxVec3 targetEye, targetDir;
 
     switch (camMode) {
@@ -102,7 +100,7 @@ void PacMan::updateCamera(double dt)
         break;
     }
 
-    if (!camInit) {            
+    if (!camInit) {
         camEye = targetEye;
         camDir = targetDir;
         camInit = true;

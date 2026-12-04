@@ -5,8 +5,10 @@
 #include "PacMan.h"
 #include "Ghost.h"
 #include "Map.h"
+#include "GameEvents.h"
 #include "../RenderUtils.hpp"
 #include <deque>
+#include <string>
 #include <vector>
 
 const int BLOCK_SIZE = 5;
@@ -29,18 +31,30 @@ public:
 	};
 
 private:
+	// Muro estático (colisión real en PhysX) y pastilla (trigger estático)
+	struct StaticBody { physx::PxRigidStatic* actor; RenderItem* item; };
+	struct Pill { physx::PxRigidStatic* actor; RenderItem* item; bool power; };
+
 	// Función para agregar un RenderItem a la escena, almacenando su transformada y color
 	void addRenderItem(physx::PxShape* shape, const Vector3& pos, const Colors& color);
+	void addWall(physx::PxShape* shape, const physx::PxVec3& pos);
+	void addPill(physx::PxShape* shape, const physx::PxVec3& pos, bool power);
+	void processEvents();   // procesa triggers de la simulación anterior
 	void ReadMap();
 
+	// deque: RenderItem guarda punteros a sus elementos y no deben invalidarse al crecer
 	std::deque<physx::PxTransform> m_transforms;
 	std::vector<RenderItem*> m_renderItems;
 
 	Map mapa{ BLOCK_SIZE * 2.0f };
 
+	physx::PxMaterial* mat = nullptr;      // fricción 0 y sin rebote
+	GameEvents events;                     // callback de triggers
+	physx::PxVec3 pacmanSpawn{ 0, 0, 0 };
+
 	PacMan* pacman = nullptr;
 	std::vector<Ghost*> ghosts;
-	std::vector<Particle*> pills;
+	std::vector<StaticBody> walls;
+	std::vector<Pill*> pills;
 	std::vector<ParticleSystem*> particleSystems;
 };
-

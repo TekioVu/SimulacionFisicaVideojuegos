@@ -1,30 +1,50 @@
 #include "FinalScene.h"
 
+#include <algorithm>
 #include <string>
 #include <fstream>
 #include <iostream>
 
+// gPhysics y gScene: los globales de tu main.cpp (declara extern si hace falta)
+extern physx::PxPhysics* gPhysics;
+extern physx::PxScene* gScene;
+
 void FinalScene::init()
 {
+    // Material sin friccion ni rebote: los personajes resbalan por los muros
+    mat = gPhysics->createMaterial(0.0f, 0.0f, 0.0f);
+    gScene->setSimulationEventCallback(&events);
     ReadMap();
 }
 
 void FinalScene::cleanup()
 {
+    gScene->setSimulationEventCallback(nullptr);
+
     for (auto& renderItem : m_renderItems) {
         if (renderItem) {
             renderItem->release();
             renderItem = nullptr;
         }
     }
+    m_renderItems.clear();
+    m_transforms.clear();
 
-    for (auto ps : particleSystems) {
-        delete ps;
-    }
+    for (auto ps : particleSystems) delete ps;
     particleSystems.clear();
 
-    for (auto p : pills) delete p;
+    for (auto p : pills) {
+        p->item->release();
+        p->actor->release();
+        delete p;
+    }
     pills.clear();
+
+    for (auto& w : walls) {
+        w.item->release();
+        w.actor->release();
+    }
+    walls.clear();
 
     mapa.clearCharacters();
     for (auto g : ghosts) delete g;
@@ -32,14 +52,45 @@ void FinalScene::cleanup()
     delete pacman;
     pacman = nullptr;
 
-    m_renderItems.clear();
-    m_transforms.clear();
+    events.pacmanActor = nullptr;
+    events.eatenPills.clear();
+    events.pacmanCaught = false;
+
+    if (mat) { mat->release(); mat = nullptr; }
 }
 
 void FinalScene::update(double dt)
 {
+    // 1) Procesar los eventos de la simulacion anterior (aqui es seguro tocar la escena)
+    processEvents();
+
+    // 2) Decidir direcciones y aplicar fuerzas; main.cpp llama despues a gScene->simulate()
     for (auto ps : particleSystems) ps->update(dt);
     mapa.moveCharacters(dt);
+}
+
+void FinalScene::processEvents()
+{
+    for (auto actor : events.eatenPills) {
+        Pill* p = static_cast<Pill*>(actor->userData);
+        auto it = std::find(pills.begin(), pills.end(), p);
+        if (it == pills.end()) continue;          // duplicado: ya comida
+
+        // if (p->power) { ... aqui activarias el modo "fantasmas asustados" ... }
+        p->item->release();
+        p->actor->release();                      // lo saca de la escena
+        delete p;
+        pills.erase(it);
+    }
+    events.eatenPills.clear();
+
+    if (events.pacmanCaught) {
+        events.pacmanCaught = false;
+        if (pacman) {                             // por ahora: vuelve al punto de inicio
+            pacman->stop();
+            pacman->setPosition(pacmanSpawn);
+        }
+    }
 }
 
 void FinalScene::keyPress(unsigned char key, const physx::PxTransform& camera) {
@@ -50,8 +101,29 @@ void FinalScene::keyPress(unsigned char key, const physx::PxTransform& camera) {
 
 void FinalScene::addRenderItem(physx::PxShape* shape, const Vector3& pos, const Colors& color)
 {
+    // OJO: m_transforms debe ser std::deque (no std::vector): RenderItem guarda un puntero
+    // a cada elemento y un vector lo invalida al reasignar memoria.
     m_transforms.push_back(physx::PxTransform(physx::PxVec3(pos.x, pos.y, pos.z)));
     m_renderItems.push_back(new RenderItem(shape, &m_transforms.back(), Color(color)));
+}
+
+void FinalScene::addWall(physx::PxShape* shape, const physx::PxVec3& pos)
+{
+    physx::PxRigidStatic* actor = gPhysics->createRigidStatic(physx::PxTransform(pos));
+    actor->attachShape(*shape);
+    gScene->addActor(*actor);
+    walls.push_back({ actor, new RenderItem(shape, actor, Color(BLUE)) });
+}
+
+void FinalScene::addPill(physx::PxShape* shape, const physx::PxVec3& pos, bool power)
+{
+    physx::PxRigidStatic* actor = gPhysics->createRigidStatic(physx::PxTransform(pos));
+    actor->attachShape(*shape);
+    gScene->addActor(*actor);
+
+    Pill* p = new Pill{ actor, new RenderItem(shape, actor, Vector4(1, 1, 0, 1)), power };
+    actor->userData = p;                          // para identificarla en onTrigger
+    pills.push_back(p);
 }
 
 void FinalScene::ReadMap() {
@@ -67,35 +139,46 @@ void FinalScene::ReadMap() {
     mapFile >> cols >> fils;
     std::vector<std::string> lineas(fils, std::string(cols, ' '));
 
-    physx::PxShape* block = CreateShape(physx::PxBoxGeometry(BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE));
+    // Formas compartidas por todos los muros / pastillas.
+    // (Si tu CreateShape crea formas exclusivas, crea una por actor.)
+    physx::PxShape* block = CreateShape(physx::PxBoxGeometry(BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE), mat);
+
+    // Pastillas: trigger. Primero se quita de la simulacion y luego se marca como trigger.
+    physx::PxShape* pillShape = CreateShape(physx::PxSphereGeometry(PILL_RADIUS), mat);
+    pillShape->setFlag(physx::PxShapeFlag::eSIMULATION_SHAPE, false);
+    pillShape->setFlag(physx::PxShapeFlag::eTRIGGER_SHAPE, true);
+    physx::PxShape* powerShape = CreateShape(physx::PxSphereGeometry(POWER_RADIUS), mat);
+    powerShape->setFlag(physx::PxShapeFlag::eSIMULATION_SHAPE, false);
+    powerShape->setFlag(physx::PxShapeFlag::eTRIGGER_SHAPE, true);
+
     for (int i = 0; i < fils; i++)
         for (int j = 0; j < cols; j++)
         {
             char c = ' ';
             mapFile >> c;
             lineas[i][j] = c;
-            Vector3D pos(j * BLOCK_SIZE * 2, 0.0f, i * BLOCK_SIZE * 2);
-            Vector3D pillsPos(j * BLOCK_SIZE * 2, -2.0f, i * BLOCK_SIZE * 2);
+            physx::PxVec3 pos(j * BLOCK_SIZE * 2, 0.0f, i * BLOCK_SIZE * 2);
+            physx::PxVec3 pillsPos(j * BLOCK_SIZE * 2, -2.0f, i * BLOCK_SIZE * 2);
 
             switch (c)
             {
             case 'x':
-                addRenderItem(block, pos, BLUE);
+                addWall(block, pos);
                 break;
             case 'o':
-                pills.push_back(new Particle(ParticleModel{
-                    .pos = pillsPos, .color = Vector3D(1, 1, 0), .radius = PILL_RADIUS }));
+                addPill(pillShape, pillsPos, false);
                 break;
             case 'O':
-                pills.push_back(new Particle(ParticleModel{
-                    .pos = pillsPos, .color = Vector3D(1, 1, 0), .radius = POWER_RADIUS }));
+                addPill(powerShape, pillsPos, true);
                 break;
             case 'P':
-                pacman = new PacMan(pos);
+                pacmanSpawn = pos;
+                pacman = new PacMan(gPhysics, gScene, mat, pos);
+                events.pacmanActor = pacman->getBody();
                 mapa.addCharacter(pacman);
                 break;
             case 'g': {
-                Ghost* g = new Ghost(pos, Vector4(1, 0, 0, 1));
+                Ghost* g = new Ghost(gPhysics, gScene, mat, pos, Vector4(1, 0, 0, 1));
                 ghosts.push_back(g);
                 mapa.addCharacter(g);
                 break;
@@ -105,6 +188,12 @@ void FinalScene::ReadMap() {
 
     mapa.load(lineas);
 
+    // Los actores ya tienen su referencia a las formas; soltamos la del creador
+    block->release();
+    pillShape->release();
+    powerShape->release();
+
+    // Suelo: solo visual (los personajes tienen Y bloqueada, no hace falta colision)
     physx::PxShape* suelo = CreateShape(physx::PxBoxGeometry(cols * BLOCK_SIZE, 0.1f, fils * BLOCK_SIZE));
-    addRenderItem(suelo, Vector3( (cols - 1) * BLOCK_SIZE, - BLOCK_SIZE, (fils - 1) * BLOCK_SIZE), BLACK);
+    addRenderItem(suelo, Vector3((cols - 1) * BLOCK_SIZE, -BLOCK_SIZE, (fils - 1) * BLOCK_SIZE), BLACK);
 }

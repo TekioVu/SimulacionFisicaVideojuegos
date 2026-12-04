@@ -1,34 +1,41 @@
 #include "Ghost.h"
 #include "../Utils/ProbabilityDistributions.h"
 
-Ghost::Ghost(const Vector3D& pos, Vector4 color)
-    : Character(ParticleModel{
-          .pos = pos,
-          .color = Vector3D(color.x, color.y, color.z),
-          .opacity = color.w,
-          .damping = 1.0f,
-          .radius = BODY_RADIUS })
+using namespace physx;
+
+Ghost::Ghost(PxPhysics* physics, PxScene* scene, PxMaterial* material,
+    const PxVec3& pos, Vector4 color)
+    : Character(physics, scene, material, pos, BODY_RADIUS, color)
 {
+    // Trigger algo menor que el cuerpo: onTrigger avisa cuando Pac-Man lo toca.
+    // (Primero se quita de la simulacion y luego se marca como trigger.)
+    PxShape* trigger = CreateShape(PxSphereGeometry(BODY_RADIUS * 0.8f), material);
+    trigger->setFlag(PxShapeFlag::eSIMULATION_SHAPE, false);
+    trigger->setFlag(PxShapeFlag::eTRIGGER_SHAPE, true);
+    body->attachShape(*trigger);
+    trigger->release();
+
     const float legRadius = BODY_RADIUS * 0.3f;
     const float dx = BODY_RADIUS * 0.6f;
     const float dy = -BODY_RADIUS * 0.9f;
 
     legOffsets = {
-        physx::PxVec3(-dx, dy, -dx), physx::PxVec3(dx, dy, -dx),
-        physx::PxVec3(-dx, dy,  dx), physx::PxVec3(dx, dy,  dx)
+        PxVec3(-dx, dy, -dx), PxVec3(dx, dy, -dx),
+        PxVec3(-dx, dy,  dx), PxVec3(dx, dy,  dx)
     };
 
-    physx::PxShape* legShape = CreateShape(physx::PxSphereGeometry(legRadius));
+    // Las patas son solo visuales: siguen la pose del cuerpo, sin fisica propia.
+    PxShape* legShape = CreateShape(PxSphereGeometry(legRadius));
     for (int i = 0; i < NUM_LEGS; i++) {
-        legTransforms[i] = pose * physx::PxTransform(legOffsets[i]);
+        legTransforms[i] = getPose() * PxTransform(legOffsets[i]);
         legItems[i] = new RenderItem(legShape, &legTransforms[i], color);
     }
 }
 
 Ghost::~Ghost()
 {
-    for (auto& item : legItems) {
-        if (item) { item->release(); item = nullptr; }
+    for (auto& li : legItems) {
+        if (li) { li->release(); li = nullptr; }
     }
 }
 
@@ -70,6 +77,7 @@ void Ghost::update(double dt)
 
 void Ghost::updateLegs()
 {
+    PxTransform pose = getPose();
     for (int i = 0; i < NUM_LEGS; i++)
-        legTransforms[i] = pose * physx::PxTransform(legOffsets[i]);
+        legTransforms[i] = pose * PxTransform(legOffsets[i]);
 }

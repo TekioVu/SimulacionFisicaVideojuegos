@@ -263,6 +263,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="callbacks.cpp" />
+    <ClCompile Include="FinalProject\Cannon.cpp" />
     <ClCompile Include="FinalProject\Character.cpp" />
     <ClCompile Include="FinalProject\FinalScene.cpp" />
     <ClCompile Include="FinalProject\Ghost.cpp" />
@@ -295,6 +296,8 @@
     <ClCompile Include="Particle\Weapon.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="FinalProject\Cannon.h" />
+    <ClInclude Include="FinalProject\GameEvents.h" />
     <ClInclude Include="Forces\AnchoredSpringForceGenerator.h" />
     <ClInclude Include="Forces\BuoyancyForceGenerator.h" />
     <ClInclude Include="callbacks.hpp" />

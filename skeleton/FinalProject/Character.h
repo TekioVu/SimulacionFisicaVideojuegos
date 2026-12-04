@@ -1,16 +1,26 @@
 #pragma once
-#include "../Particle/Particle.h"
+#include <PxPhysicsAPI.h>
+#include "../RenderUtils.hpp"   // RenderItem, CreateShape, Vector4 (ajusta la ruta a tu proyecto)
 
-class Character : public Particle
+class Character
 {
 public:
     enum tDir { NONE, RIGHT, LEFT, UP, DOWN };
 
-    explicit Character(const ParticleModel& pm);
-    virtual ~Character() = default;
+    // Crea un cuerpo dinamico esferico, sin gravedad, bloqueado en Y y sin rotacion libre.
+    Character(physx::PxPhysics* physics, physx::PxScene* scene, physx::PxMaterial* material,
+        const physx::PxVec3& pos, float radius, const Vector4& color);
+    virtual ~Character();
+
+    Character(const Character&) = delete;
+    Character& operator=(const Character&) = delete;
 
     virtual void update(double dt) = 0;
     virtual void calcNewDir(int r, int c, bool freeUp, bool freeDown, bool freeLeft, bool freeRight) {}
+
+    // Aplica las fuerzas de movimiento (llamar antes de gScene->simulate).
+    // cellCenter = centro de la celda actual, para el centrado lateral en el pasillo.
+    void steer(const physx::PxVec3& cellCenter);
 
     void rotateToNewDirection();
     bool isDirectionModified() const { return actualDir != nextDir; }
@@ -23,17 +33,29 @@ public:
     static physx::PxVec3 dirToVector(tDir d);
     virtual physx::PxVec3 getNextDirVector() const { return dirToVector(nextDir); }
 
-    physx::PxVec3 getPosition() const { return pose.p; }
-    void setPosition(const physx::PxVec3& p) { pose.p = p; }
-    void move(const physx::PxVec3& d) { pose.p += d; }
+    // Estado fisico
+    physx::PxTransform getPose() const { return body->getGlobalPose(); }
+    physx::PxVec3 getPosition() const { return body->getGlobalPose().p; }
+    void setPosition(const physx::PxVec3& p);          // teletransporte (p. ej. reaparecer)
+    void stop();                                        // anula velocidad y direccion
+    physx::PxRigidDynamic* getBody() const { return body; }
+
     float getSpeed() const { return speed; }
     physx::PxVec3 getGridOrientation() const { return dirToVector(actualDir); }
 
 protected:
-    void rotate(const physx::PxQuat& q) { pose.q = q; }
+    void rotate(const physx::PxQuat& q);
     physx::PxQuat getQuaternionForNewDirection();
 
-    float speed = 20.0f;
-    tDir actualDir = NONE;               
+    physx::PxRigidDynamic* body = nullptr;
+    physx::PxShape* shape = nullptr;
+    RenderItem* item = nullptr;
+
+    float speed = 20.0f;         // velocidad objetivo de marcha
+    float mass = 1.0f;
+    float tau = 0.1f;            // tiempo de respuesta: menor = acelera/frena mas rapido
+    float centerGain = 8.0f;     // intensidad del centrado lateral en el pasillo
+
+    tDir actualDir = NONE;
     tDir nextDir = NONE;
 };
