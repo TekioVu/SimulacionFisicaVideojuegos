@@ -60,6 +60,12 @@ ContactReportCallback gContactReportCallback;
 double gPhysicsTimeAccumulator = 0.0;
 const double gFixedTimestep = 1.0 / 60.0;
 
+#include "Practica5/EscenaSolidosRigidos.h"
+#include "Practica5/EjerciciosCuaterniones.h"
+
+EscenaSolidosRigidos gEscenaP5;
+EjerciciosCuaterniones gEjerciciosP5;
+
 
 void initPhysics(bool interactive)
 {
@@ -103,6 +109,8 @@ void initPhysics(bool interactive)
 	sceneDesc.filterShader = contactReportFilterShader;
 	sceneDesc.simulationEventCallback = &gContactReportCallback;
 	gScene = gPhysics->createScene(sceneDesc);
+	gEscenaP5.init(gPhysics, gScene);
+	gEjerciciosP5.init(gPhysics, gScene);
 	// Registrar las prácticas/escenas del curso
 	SceneManager::instance().registerScene<EmptyScene>("EscenaVacia");
 	SceneManager::instance().registerScene<P0S_Scene>("P0S_Scene");
@@ -112,7 +120,7 @@ void initPhysics(bool interactive)
 	SceneManager::instance().registerScene<P4S_Scene>("P4S_Scene");
 	SceneManager::instance().registerScene<P5S_Scene>("P5S_Scene");
 	SceneManager::instance().registerScene<FinalScene>("FinalScene");
-	
+
 	// Cargar la escena inicial
 	SceneManager::instance().changeScene("EscenaVacia");
 	
@@ -134,6 +142,7 @@ void stepPhysics(bool interactive, double t)
 	// This loop allows for multiple physics steps if the accumulated time exceeds the fixed timestep
 	while (gPhysicsTimeAccumulator >= gFixedTimestep)
 	{
+		gEscenaP5.update(static_cast<float>(gFixedTimestep));
 		// simulate() arranca la simulación de forma asíncrona en el hilo de físicas
 		gScene->simulate(static_cast<PxReal>(gFixedTimestep));
 
@@ -153,6 +162,8 @@ void cleanupPhysics(bool interactive)
 {
 	PX_UNUSED(interactive);
 	 
+	gEscenaP5.cleanup();
+	gEjerciciosP5.cleanup();
 	// Clean scene and dispatcher first to avoid memory leaks
 	if (gScene) {
 		gScene->release();
@@ -197,6 +208,9 @@ void cleanupPhysics(bool interactive)
 void keyPress(unsigned char key, const PxTransform& camera)
 {
 	PX_UNUSED(camera);
+
+	gEscenaP5.keyPress(key);
+	gEjerciciosP5.keyPress(key);
 
 	SceneManager::instance().keyPress(key, camera);
 }

@@ -47,7 +47,17 @@ void EscenaSolidosRigidos::keyPress(unsigned char key)
 
 	case '1':
 		if (!_activa) break;
-			//_sistema->activarGravedad(true);
+			_sistema->activarGravedad(true);
+		break;
+	
+	case 'V':
+		if (!_activa) break;
+			_sistema->activarViento(true);
+		break;
+	
+	case 'T':
+		if (!_activa) break;
+			_sistema->activarTorbellino(true);
 		break;
 
 
@@ -88,8 +98,8 @@ void EscenaSolidosRigidos::keyPress(unsigned char key)
 
 	case '8':
 		if (!_activa || !_bloqueado) break;
-		_bloqueado->aplicarParPuro(Vector3(0.0f, 300.0f, 0.0f));
-		if (_bloqueadoInerciaManual) _bloqueadoInerciaManual->aplicarParPuro(Vector3(0.0f, 300.0f, 0.0f));
+		_bloqueado->aplicarParPuro(Vector3(300.0f, 300.0f, 0.0f));
+		if (_bloqueadoInerciaManual) _bloqueadoInerciaManual->aplicarParPuro(Vector3(300.0f, 300.0f, 0.0f));
 		break;
 
 	case '9':

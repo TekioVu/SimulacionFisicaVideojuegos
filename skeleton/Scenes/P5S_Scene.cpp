@@ -161,7 +161,6 @@ void P5S_Scene::cleanup()
         delete fg;
     }
 
-    delete muelle;
 }
 
 void P5S_Scene::update(double dt)

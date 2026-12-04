@@ -8,5 +8,11 @@ TorbellinoSR::TorbellinoSR(Vector3 centro, float intensidad)
 
 void TorbellinoSR::updateForce(SolidoRigido* solido)
 {
-	// TODO Actividad 1/2.
+	PxRigidDynamic* d = solido->comprobarDinamico();
+	if (!d) return;
+
+	Vector3 v = d->getLinearVelocity();
+	Vector3 pos = d->getGlobalPose().p;
+	Vector3 force = Vector3(- (pos.z - _centro.z), 50 - (pos.y - _centro.y), (pos.x - _centro.x) ) * _intensidad;
+	d->addForce(force);
 }
