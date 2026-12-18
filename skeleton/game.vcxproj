@@ -267,8 +267,10 @@
     <ClCompile Include="FinalProject\Character.cpp" />
     <ClCompile Include="FinalProject\FinalScene.cpp" />
     <ClCompile Include="FinalProject\Ghost.cpp" />
+    <ClCompile Include="FinalProject\JumpPlatform.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="FinalProject\Map.cpp" />
+    <ClCompile Include="Practica5\MuelleSR.cpp" />
     <ClCompile Include="Scenes\P0S_Scene.cpp" />
     <ClCompile Include="Scenes\P1S_Scene.cpp" />
     <ClCompile Include="Scenes\P2S_Scene.cpp" />
@@ -298,6 +300,7 @@
   <ItemGroup>
     <ClInclude Include="FinalProject\Cannon.h" />
     <ClInclude Include="FinalProject\GameEvents.h" />
+    <ClInclude Include="FinalProject\JumpPlatform.h" />
     <ClInclude Include="Forces\AnchoredSpringForceGenerator.h" />
     <ClInclude Include="Forces\BuoyancyForceGenerator.h" />
     <ClInclude Include="callbacks.hpp" />
@@ -310,6 +313,7 @@
     <ClInclude Include="FinalProject\Ghost.h" />
     <ClInclude Include="Forces\GravityGenerator.h" />
     <ClInclude Include="FinalProject\Map.h" />
+    <ClInclude Include="Practica5\MuelleSR.h" />
     <ClInclude Include="Scenes\P0S_Scene.h" />
     <ClInclude Include="Scenes\P1S_Scene.h" />
     <ClInclude Include="Scenes\P2S_Scene.h" />

@@ -42,7 +42,6 @@ Character::tDir PacMan::resolveDir(Input in) const
         }
     }
 
-    // 1ª y 3ª persona: relativo a hacia dónde mira Pac-Man
     physx::PxVec3 fwd = dirToVector(actualDir);
     if (fwd.isZero()) fwd = lastDir;
     physx::PxVec3 right = fwd.cross(physx::PxVec3(0, 1, 0));

@@ -4,7 +4,7 @@ xooooooooooooxxoooooooooooox
 xoxxxxoxxxxxoxxoxxxxxoxxxxox
 xOxxxxoxxxxxoxxoxxxxxoxxxxOx
 xoxxxxoxxxxxoxxoxxxxxoxxxxox
-xoooooooooooooooooooooooooox
+xooooooooooooJooooooooooooox
 xoxxxxoxxoxxxxxxxxoxxoxxxxox
 xoxxxxoxxoxxxxxxxxoxxoxxxxox
 xooooooxxooooxxooooxxoooooox
@@ -22,10 +22,10 @@ xxxxxxoxx-xxxxxxxx-xxoxxxxxx
 xooooooooooooxxoooooooooooox
 xoxxxxoxxxxxoxxoxxxxxoxxxxox
 xoxxxxoxxxxxoxxoxxxxxoxxxxox
-xOooxxoooooooP-oooooooxxooOx
+xOooxxoooooooP-oooJoooxxooOx
 xxxoxxoxxoxxxxxxxxoxxoxxoxxx
 xxxoxxoxxoxxxxxxxxoxxoxxoxxx
-xooooooxxooooxxooooxxoooooox
+xooooooxxoJooxxooooxxoooooox
 xoxxxxxxxxxxoxxoxxxxxxxxxxox
 xoxxxxxxxxxxoxxoxxxxxxxxxxox
 xoooooooooooooooooooooooooox

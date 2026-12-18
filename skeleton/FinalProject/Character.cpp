@@ -7,17 +7,16 @@ Character::Character(PxPhysics* physics, PxScene* scene, PxMaterial* material,
     const PxVec3& pos, float radius, const Vector4& color)
 {
     body = physics->createRigidDynamic(PxTransform(pos));
-    shape = CreateShape(PxSphereGeometry(radius), material);   // material con friccion 0
+    shape = CreateShape(PxSphereGeometry(radius), material);   
     body->attachShape(*shape);
     PxRigidBodyExt::updateMassAndInertia(*body, 1.0f);
     mass = body->getMass();
 
     // El movimiento lo hacemos nosotros con fuerzas: sin gravedad, en el plano XZ y sin rodar.
-    body->setActorFlag(PxActorFlag::eDISABLE_GRAVITY, true);
+    //body->setActorFlag(PxActorFlag::eDISABLE_GRAVITY, false);
     body->setRigidDynamicLockFlags(
-        PxRigidDynamicLockFlag::eLOCK_LINEAR_Y |
         PxRigidDynamicLockFlag::eLOCK_ANGULAR_X |
-        PxRigidDynamicLockFlag::eLOCK_ANGULAR_Y |
+        //PxRigidDynamicLockFlag::eLOCK_ANGULAR_Y |
         PxRigidDynamicLockFlag::eLOCK_ANGULAR_Z);
     body->setSolverIterationCounts(8, 2);
     body->userData = this;
@@ -105,3 +104,4 @@ PxQuat Character::getQuaternionForNewDirection()
     float yaw = std::atan2(-d.x, -d.z);
     return PxQuat(yaw, PxVec3(0, 1, 0));
 }
+

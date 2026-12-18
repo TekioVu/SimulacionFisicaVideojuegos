@@ -77,6 +77,11 @@ void SistemaSolidoRigido::activarViento(bool activa, Vector3 vel)
 	_viento.setVelocidad(vel);
 }
 
+void SistemaSolidoRigido::activarMuelle(bool activa)
+{
+	_muelleActivo = activa;
+}
+
 void SistemaSolidoRigido::activarTorbellino(bool activa)
 {
 	_torbellinoActivo = activa;

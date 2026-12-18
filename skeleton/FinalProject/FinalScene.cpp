@@ -5,7 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-// gPhysics y gScene: los globales de tu main.cpp (declara extern si hace falta)
 extern physx::PxPhysics* gPhysics;
 extern physx::PxScene* gScene;
 
@@ -13,6 +12,8 @@ void FinalScene::init()
 {
     // Material sin friccion ni rebote: los personajes resbalan por los muros
     mat = gPhysics->createMaterial(0.0f, 0.0f, 0.0f);
+    mat->setRestitutionCombineMode(physx::PxCombineMode::eMIN);
+    mat->setFrictionCombineMode(physx::PxCombineMode::eMIN);
     gScene->setSimulationEventCallback(&events);
     ReadMap();
 }
@@ -52,6 +53,11 @@ void FinalScene::cleanup()
     delete pacman;
     pacman = nullptr;
 
+    for (auto jp : platforms) delete jp;
+    platforms.clear();
+    events.platformActors.clear();
+    events.onPlatform.clear();
+
     events.pacmanActor = nullptr;
     events.eatenPills.clear();
     events.pacmanCaught = false;
@@ -63,6 +69,15 @@ void FinalScene::update(double dt)
 {
     // 1) Procesar los eventos de la simulacion anterior (aqui es seguro tocar la escena)
     processEvents();
+
+    // Plataformas de salto: el muelle solo actua si el cuerpo esta realmente sobre la placa
+    for (auto& c : events.onPlatform) {
+        auto* jp = static_cast<JumpPlatform*>(c.platform->userData);
+        auto* d = c.body->is<physx::PxRigidDynamic>();
+        if (!jp || !d) continue;
+        if (!jp->covers(d->getGlobalPose().p, 4.0f)) continue;   // par obsoleto: ignorar
+        jp->apply(d);
+    }
 
     // 2) Decidir direcciones y aplicar fuerzas; main.cpp llama despues a gScene->simulate()
     for (auto ps : particleSystems) ps->update(dt);
@@ -183,6 +198,15 @@ void FinalScene::ReadMap() {
                 mapa.addCharacter(g);
                 break;
             }
+            case 'J': {
+                float floorY = -BLOCK_SIZE + 0.1f;   // cara superior del suelo
+                JumpPlatform* jp = new JumpPlatform(gPhysics, gScene, mat,
+                    physx::PxVec3(pos.x, floorY, pos.z), Vector4(1.0f, 0.5f, 0.0f, 1.0f));
+                platforms.push_back(jp);
+                events.platformActors.insert(jp->getActor());   // para que GameEvents lo reconozca
+                break;
+            }
+
             }
         }
 
@@ -193,7 +217,6 @@ void FinalScene::ReadMap() {
     pillShape->release();
     powerShape->release();
 
-    // Suelo: solo visual (los personajes tienen Y bloqueada, no hace falta colision)
-    physx::PxShape* suelo = CreateShape(physx::PxBoxGeometry(cols * BLOCK_SIZE, 0.1f, fils * BLOCK_SIZE));
-    addRenderItem(suelo, Vector3((cols - 1) * BLOCK_SIZE, -BLOCK_SIZE, (fils - 1) * BLOCK_SIZE), BLACK);
+    physx::PxShape* suelo = CreateShape(physx::PxBoxGeometry(cols * BLOCK_SIZE, 2.0f, fils * BLOCK_SIZE), mat);
+    addWall(suelo, physx::PxVec3((cols - 1) * BLOCK_SIZE, -BLOCK_SIZE - 1.9f, (fils - 1) * BLOCK_SIZE));
 }

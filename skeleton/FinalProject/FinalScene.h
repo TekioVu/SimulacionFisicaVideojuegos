@@ -4,6 +4,7 @@
 #include "../Particle/Particle.h"
 #include "PacMan.h"
 #include "Ghost.h"
+#include "JumpPlatform.h"
 #include "Map.h"
 #include "GameEvents.h"
 #include "../RenderUtils.hpp"
@@ -56,5 +57,6 @@ private:
 	std::vector<Ghost*> ghosts;
 	std::vector<StaticBody> walls;
 	std::vector<Pill*> pills;
+	std::vector<JumpPlatform*> platforms;
 	std::vector<ParticleSystem*> particleSystems;
 };

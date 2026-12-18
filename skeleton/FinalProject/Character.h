@@ -43,6 +43,8 @@ public:
     float getSpeed() const { return speed; }
     physx::PxVec3 getGridOrientation() const { return dirToVector(actualDir); }
 
+    float getRadius() const { return bodyRadius; }
+
 protected:
     void rotate(const physx::PxQuat& q);
     physx::PxQuat getQuaternionForNewDirection();
@@ -55,6 +57,7 @@ protected:
     float mass = 1.0f;
     float tau = 0.1f;            // tiempo de respuesta: menor = acelera/frena mas rapido
     float centerGain = 8.0f;     // intensidad del centrado lateral en el pasillo
+    float bodyRadius = 0.0f;        // en protected
 
     tDir actualDir = NONE;
     tDir nextDir = NONE;
