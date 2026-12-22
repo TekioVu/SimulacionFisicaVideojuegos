@@ -7,6 +7,7 @@ public:
 	VientoSR(Vector3 vel = Vector3(20.0f, 0.0f, 0.0f), float k1 = 1.f, float k2 = 0.0f);
 
 	void updateForce(SolidoRigido* solido) override;
+	void updateForce(PxRigidDynamic* d);
 
 	inline void setVelocidad(Vector3 v) { _vel = v; }
 	inline Vector3 getVelocidad() const { return _vel; }

@@ -2,6 +2,8 @@
 #include "../Scenes/Scene.h"
 #include "../Particle/ParticleSystem.h"
 #include "../Particle/Particle.h"
+#include "../Forces/WindGenerator.h"
+#include "../Practica5/VientoSR.h"
 #include "PacMan.h"
 #include "Ghost.h"
 #include "JumpPlatform.h"
@@ -10,6 +12,7 @@
 #include "../RenderUtils.hpp"
 #include <deque>
 #include <string>
+#include <random>
 #include <vector>
 
 const int BLOCK_SIZE = 5;
@@ -43,6 +46,10 @@ private:
 	void processEvents();   // procesa triggers de la simulación anterior
 	void ReadMap();
 
+	void createWindSystem();
+	void setWindDirection(float dx, float dz);   
+	void updateWind(double dt);      
+
 	// deque: RenderItem guarda punteros a sus elementos y no deben invalidarse al crecer
 	std::deque<physx::PxTransform> m_transforms;
 	std::vector<RenderItem*> m_renderItems;
@@ -59,4 +66,25 @@ private:
 	std::vector<Pill*> pills;
 	std::vector<JumpPlatform*> platforms;
 	std::vector<ParticleSystem*> particleSystems;
+	
+	static constexpr float WIND_SPEED = 14.0f;
+	int mapCols = 0, mapRows = 0;
+	int windIdx = 0;
+	WindGenerator* windGen = nullptr;
+
+	static constexpr float WIND_TURN_RATE = 0.7f;   // rad/s (~40 grados/s): lo rapido que gira el viento
+	std::mt19937 windRng{ std::random_device{}() };
+	float windAngle = 0.0f;        // direccion actual (0 = +X, en el plano XZ)
+	float windTarget = 0.0f;       // direccion hacia la que gira
+	float windTimer = 0.0f;
+	float windNextChange = 8.0f;   // segundos hasta elegir un nuevo objetivo
+
+	static constexpr float GUST_SPEED = 16.0f;   // velocidad horizontal que le da la rafaga
+	bool gustArmed = true;                       // listo para recibir una rafaga
+	bool gustActive = false;                     // volando por la rafaga
+	float gustTime = 0.0f;
+	static constexpr float GUST_RECOVERY = 1.5f;   // segundos que tarda en recuperar el control tras aterrizar
+	float gustBlend = 1.0f;                        // 0 = sin control, 1 = control total
+	static constexpr float EXTRA_GRAVITY = 40.0f;   // se suma a los 9.8 de la escena
+	VientoSR windSR{ Vector3(WIND_SPEED, 0.0f, 0.0f), 5000.0f };   // k1: fuerza del empuje
 };

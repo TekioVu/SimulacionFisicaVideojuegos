@@ -47,6 +47,8 @@ void Character::steer(const PxVec3& cellCenter)
     // F = m * (v_deseada - v) / tau
     PxVec3 force = (desired - v) * (mass / tau);
     force.y = 0.0f;
+
+    force *= control;
     body->addForce(force, PxForceMode::eFORCE);
 }
 

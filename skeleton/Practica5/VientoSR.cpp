@@ -9,10 +9,13 @@ VientoSR::VientoSR(Vector3 vel, float k1, float k2)
 
 void VientoSR::updateForce(SolidoRigido* solido)
 {
-	PxRigidDynamic* d = solido->comprobarDinamico();
-	if (!d) return;
+	updateForce(solido->comprobarDinamico());
+}
 
-	Vector3 v = d->getLinearVelocity();
-	Vector3 force = ((_vel - v) * _k1 + (_vel - v) * (_vel - v).magnitude() * _k2);
-	d->addForce(force);
+void VientoSR::updateForce(PxRigidDynamic* d)
+{
+	if (!d) return;
+	Vector3 dv = _vel - d->getLinearVelocity();           
+	Vector3 f = dv * _k1 + dv * dv.magnitude() * _k2;
+	d->addForce(f);
 }

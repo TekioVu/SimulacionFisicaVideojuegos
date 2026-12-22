@@ -15,7 +15,7 @@ public:
     // k: rigidez del muelle. zoneHeight: alto de la zona de impulso (y altura del anclaje).
     JumpPlatform(physx::PxPhysics* physics, physx::PxScene* scene, physx::PxMaterial* material,
         const physx::PxVec3& pos, const Vector4& color,
-        float k = 3700.0f, float zoneHeight = 8.0f);
+        float k = 5000.0f, float zoneHeight = 8.0f);
     ~JumpPlatform();
 
     JumpPlatform(const JumpPlatform&) = delete;

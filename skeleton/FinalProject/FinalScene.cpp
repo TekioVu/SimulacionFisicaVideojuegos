@@ -4,6 +4,7 @@
 #include <string>
 #include <fstream>
 #include <iostream>
+#include "../Utils/ProbabilityDistributions.h"
 
 extern physx::PxPhysics* gPhysics;
 extern physx::PxScene* gScene;
@@ -79,9 +80,46 @@ void FinalScene::update(double dt)
         jp->apply(d);
     }
 
+    if (pacman) {
+        physx::PxRigidDynamic* b = pacman->getBody();
+        physx::PxVec3 p = pacman->getPosition();
+        physx::PxVec3 v = b->getLinearVelocity();
+        const float clearY = BLOCK_SIZE + 4.0f;
+
+        if (!gustActive) {
+            if (gustArmed && p.y > clearY && v.y > 0.0f) {
+                Vector3 w = windSR.getVelocidad();
+                physx::PxVec3 dir(w.x, 0.0f, w.z);
+                if (dir.magnitude() > 1e-4f) {
+                    dir.normalize();
+                    v.x = dir.x * GUST_SPEED;
+                    v.z = dir.z * GUST_SPEED;
+                    b->setLinearVelocity(v);
+                    gustActive = true;
+                    gustArmed = false;
+                    gustTime = 0.0f;
+                }
+            }
+            if (p.y < BLOCK_SIZE) gustArmed = true;
+        }
+        else {
+            gustTime += (float)dt;
+            if (gustTime > 0.4f && std::fabs(v.y) < 0.2f) gustActive = false;   // ha aterrizado
+        }
+        // Gravedad extra por encima de los muros, pero solo una vez pasado el punto mas alto del salto:
+// si actuara tambien al subir, recortaria el salto y no llegaria a superar los muros.
+        if (p.y > BLOCK_SIZE && v.y < 0.5f)
+            b->addForce(physx::PxVec3(0.0f, -EXTRA_GRAVITY, 0.0f), physx::PxForceMode::eACCELERATION);
+        // Control: 0 durante la rafaga y, al aterrizar, vuelve poco a poco (curva suave)
+        if (gustActive) gustBlend = 0.0f;
+        else gustBlend = (std::min)(1.0f, gustBlend + (float)dt / GUST_RECOVERY);
+        pacman->setControl(gustBlend * gustBlend);
+    }
+
     // 2) Decidir direcciones y aplicar fuerzas; main.cpp llama despues a gScene->simulate()
     for (auto ps : particleSystems) ps->update(dt);
     mapa.moveCharacters(dt);
+    updateWind(dt);
 }
 
 void FinalScene::processEvents()
@@ -100,7 +138,10 @@ void FinalScene::processEvents()
     events.eatenPills.clear();
 
     if (events.pacmanCaught) {
+        gustActive = false;
+        gustArmed = true;
         events.pacmanCaught = false;
+        gustBlend = 1.0f;
         if (pacman) {                             // por ahora: vuelve al punto de inicio
             pacman->stop();
             pacman->setPosition(pacmanSpawn);
@@ -152,6 +193,8 @@ void FinalScene::ReadMap() {
 
     int cols, fils;
     mapFile >> cols >> fils;
+    mapCols = cols;
+    mapRows = fils;
     std::vector<std::string> lineas(fils, std::string(cols, ' '));
 
     // Formas compartidas por todos los muros / pastillas.
@@ -219,4 +262,88 @@ void FinalScene::ReadMap() {
 
     physx::PxShape* suelo = CreateShape(physx::PxBoxGeometry(cols * BLOCK_SIZE, 2.0f, fils * BLOCK_SIZE), mat);
     addWall(suelo, physx::PxVec3((cols - 1) * BLOCK_SIZE, -BLOCK_SIZE - 1.9f, (fils - 1) * BLOCK_SIZE));
+
+    createWindSystem();
+}
+
+void FinalScene::createWindSystem()
+{
+    const float cell = BLOCK_SIZE * 2.0f;
+    const float sizeX = (mapCols - 1) * cell;
+    const float sizeZ = (mapRows - 1) * cell;
+
+    const float life = 2.5f;
+    const float margin = WIND_SPEED * life * 0.6f;   // margen en TODOS los lados: vale para cualquier direccion
+
+    ParticleModel windModel;
+    windModel.pos = Vector3D{ sizeX * 0.5f, 2.0f, sizeZ * 0.5f };
+    windModel.vel = Vector3D{ 0.0f, 0.0f, 0.0f };   // las acelera el generador
+    windModel.acc = Vector3D{ 0.0f, 0.0f, 0.0f };
+    windModel.damping = 1.0f;
+    windModel.radius = 0.25f;
+    windModel.lifeTime = life;
+    windModel.color = Vector3D{ 0.8f, 0.9f, 1.0f };
+    windModel.opacity = 0.5f;
+
+    ParticleGeneratorInfo windInfo;
+    windInfo.pos = VectorSpec(UNIFORM);
+    windInfo.pos.variability = { sizeX * 0.5 + margin, 7.0, sizeZ * 0.5 + margin };
+    windInfo.vel = VectorSpec(NORMAL);
+    windInfo.vel.variability = { 0.5, 0.1, 0.5 };
+    windInfo.acc = VectorSpec(UNIFORM);
+    windInfo.acc.variability = { 0.0, 0.0, 0.0 };
+    windInfo.color = VectorSpec(UNIFORM);
+    windInfo.color.variability = { 0.05, 0.05, 0.0 };
+    windInfo.damping = ScalarSpec(UNIFORM);
+    windInfo.damping.variability = { 0.0 };
+    windInfo.radius = ScalarSpec(UNIFORM);
+    windInfo.radius.variability = { 0.1 };
+    windInfo.lifeTime = ScalarSpec(UNIFORM);
+    windInfo.lifeTime.variability = { 2 };
+    windInfo.oppacity = ScalarSpec(UNIFORM);
+    windInfo.oppacity.variability = { 0.2f };
+
+    // Direccion inicial: +X
+    windGen = new WindGenerator(Vector3D{ WIND_SPEED, 0.0f, 0.0f }, 2.0f);
+
+    std::vector<ForceGenerator*> forces;
+    forces.push_back(windGen);
+    particleSystems.push_back(new ParticleSystem(windModel, windInfo, forces));
+
+    std::uniform_real_distribution<float> a0(0.0f, 6.2831853f);
+    windAngle = windTarget = a0(windRng);
+    windTimer = 0.0f;
+    setWindDirection(std::cos(windAngle), std::sin(windAngle));
+}
+
+void FinalScene::setWindDirection(float dx, float dz)
+{
+    float len = std::sqrt(dx * dx + dz * dz);
+    if (!windGen || len < 1e-6f) return;
+    Vector3D v{ dx / len * WIND_SPEED, 0.0f, dz / len * WIND_SPEED };
+    windGen->setWindSpeed(v);                                          // indicador (particulas)
+    windSR.setVelocidad(Vector3(v.x, 0.0f, v.z));                      // viento real
+}
+
+void FinalScene::updateWind(double dt)
+{
+    if (!windGen) return;
+    const float TWO_PI = 6.2831853f;
+
+    // De vez en cuando, nuevo objetivo aleatorio
+    windTimer += (float)dt;
+    if (windTimer >= windNextChange) {
+        windTimer = 0.0f;
+        std::uniform_real_distribution<float> angle(0.0f, TWO_PI);
+        std::uniform_real_distribution<float> wait(6.0f, 12.0f);   // entre 6 y 12 s
+        windTarget = angle(windRng);
+        windNextChange = wait(windRng);
+    }
+
+    // Girar hacia el objetivo por el camino mas corto, a velocidad limitada
+    float diff = std::remainder(windTarget - windAngle, TWO_PI);   // en [-pi, pi]
+    float maxStep = WIND_TURN_RATE * (float)dt;
+    windAngle += std::clamp(diff, -maxStep, maxStep);
+
+    setWindDirection(std::cos(windAngle), std::sin(windAngle));
 }

@@ -13,7 +13,11 @@ public:
 	{
 		return ((windSpeed - vel) * k1 + (windSpeed - vel)* (windSpeed - vel).magnitude() * k2);
 	}
+
+	void setWindSpeed(const Vector3D& v) { windSpeed = v; }
+	Vector3D getWindSpeed() const { return windSpeed; }
 private:
+
 	Vector3D windSpeed;
 	float k1, k2;
 };
