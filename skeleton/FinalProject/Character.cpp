@@ -11,6 +11,7 @@ Character::Character(PxPhysics* physics, PxScene* scene, PxMaterial* material,
     body->attachShape(*shape);
     PxRigidBodyExt::updateMassAndInertia(*body, 1.0f);
     mass = body->getMass();
+    bodyRadius = radius;
 
     // El movimiento lo hacemos nosotros con fuerzas: sin gravedad, en el plano XZ y sin rodar.
     //body->setActorFlag(PxActorFlag::eDISABLE_GRAVITY, false);

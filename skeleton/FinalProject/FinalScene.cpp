@@ -88,41 +88,8 @@ void FinalScene::update(double dt)
         }
     }
 
-    if (pacman) {
-        physx::PxRigidDynamic* b = pacman->getBody();
-        physx::PxVec3 p = pacman->getPosition();
-        physx::PxVec3 v = b->getLinearVelocity();
-        const float clearY = BLOCK_SIZE + 4.0f;
-
-        if (!gustActive) {
-            if (gustArmed && p.y > clearY && v.y > 0.0f) {
-                Vector3 w = windSR.getVelocidad();
-                physx::PxVec3 dir(w.x, 0.0f, w.z);
-                if (dir.magnitude() > 1e-4f) {
-                    dir.normalize();
-                    v.x = dir.x * GUST_SPEED;
-                    v.z = dir.z * GUST_SPEED;
-                    b->setLinearVelocity(v);
-                    gustActive = true;
-                    gustArmed = false;
-                    gustTime = 0.0f;
-                }
-            }
-            if (p.y < BLOCK_SIZE) gustArmed = true;
-        }
-        else {
-            gustTime += (float)dt;
-            if (gustTime > 0.4f && std::fabs(v.y) < 0.2f) gustActive = false;   // ha aterrizado
-        }
-        // Gravedad extra por encima de los muros, pero solo una vez pasado el punto mas alto del salto:
-        // si actuara tambien al subir, recortaria el salto y no llegaria a superar los muros.
-        if (p.y > BLOCK_SIZE && v.y < 0.5f)
-            b->addForce(physx::PxVec3(0.0f, -EXTRA_GRAVITY, 0.0f), physx::PxForceMode::eACCELERATION);
-        // Control: 0 durante la rafaga y, al aterrizar, vuelve poco a poco (curva suave)
-        if (gustActive) gustBlend = 0.0f;
-        else gustBlend = (std::min)(1.0f, gustBlend + (float)dt / GUST_RECOVERY);
-        pacman->setControl(dying ? 0.0f : gustBlend * gustBlend);
-    }
+    updateFlight(pacman, dt, dying);
+    for (auto g : ghosts) updateFlight(g, dt, false);
 
     // 2) Decidir direcciones y aplicar fuerzas; main.cpp llama despues a gScene->simulate()
     updateExplosions(dt);
@@ -150,9 +117,7 @@ void FinalScene::processEvents()
     if (events.pacmanCaught) {
         events.pacmanCaught = false;
         if (pacman && !dying) {                       // si ya esta muriendo, se ignora
-            gustActive = false;
-            gustArmed = true;
-            gustBlend = 1.0f;
+            pacman->resetFlight();
 
             spawnExplosion(pacman->getPosition());
             pacman->setCameraFrozen(true);            // la camara se queda mirando la explosion
@@ -277,7 +242,8 @@ void FinalScene::ReadMap() {
 
     physx::PxShape* suelo = CreateShape(physx::PxBoxGeometry(cols * BLOCK_SIZE, 2.0f, fils * BLOCK_SIZE), mat);
     addWall(suelo, physx::PxVec3((cols - 1) * BLOCK_SIZE, -BLOCK_SIZE - 1.9f, (fils - 1) * BLOCK_SIZE));
-
+    
+    addPerimeter(cols, fils);
     createWindSystem();
 }
 
@@ -368,32 +334,35 @@ void FinalScene::spawnExplosion(const physx::PxVec3& p)
     m.pos = c;
     m.vel = Vector3D{ 0.0f, 0.0f, 0.0f };
     m.acc = Vector3D{ 0.0f, 0.0f, 0.0f };
-    m.damping = 0.98f;
-    m.radius = 0.6f;
-    m.lifeTime = 0.9f;
+    m.damping = 0.995f;                          // pierden poca velocidad: salen lejos
+    m.radius = 1.4f;                            // bolas grandes
+    m.lifeTime = 0.7f;                            // igual que EXPLOSION_TIME: desaparecen a la vez
     m.color = Vector3D{ 1.0f, 0.85f, 0.1f };   // amarillo
-    m.opacity = 0.9f;
+    m.opacity = 1.0f;                            // bolas solidas
+    m.mass = 2.0f;                            // <- ver nota
 
     ParticleGeneratorInfo info;
-    info.pos = VectorSpec(UNIFORM);
-    info.pos.variability = { 1.5, 1.5, 1.5 };     // nube pequena y esferica alrededor de Pac-Man
+    info.pos = VectorSpec(NORMAL);
+    info.pos.variability = { 3.0, 3.0, 3.0 };     // nube esferica: ~95% dentro de radio 6 (Pac-Man mide 4)
+
     info.vel = VectorSpec(NORMAL);
-    info.vel.variability = { 2.0, 2.0, 2.0 };     // gaussiana isotropa: sin direccion preferente
+    info.vel.variability = { 8.0, 8.0, 8.0 };     // mas dispersion inicial en todas las direcciones
+
     info.acc = VectorSpec(UNIFORM);
     info.acc.variability = { 0.0, 0.0, 0.0 };
     info.color = VectorSpec(UNIFORM);
     info.color.variability = { 0.0, 0.15, 0.0 };  // de amarillo a naranja
     info.damping = ScalarSpec(UNIFORM);
-    info.damping.variability = { 0.01 };
+    info.damping.variability = { 0.004 };
     info.radius = ScalarSpec(UNIFORM);
-    info.radius.variability = { 0.3 };
+    info.radius.variability = { 0.7 };            // bolas de tamanos distintos
     info.lifeTime = ScalarSpec(UNIFORM);
-    info.lifeTime.variability = { 0.3 };
+    info.lifeTime.variability = { 0.1 };
     info.oppacity = ScalarSpec(UNIFORM);
-    info.oppacity.variability = { 0.1f };
+    info.oppacity.variability = { 0.0f };
 
     std::vector<ForceGenerator*> forces;
-    forces.push_back(new ExplosionGenerator(c, EXPLOSION_RADIUS, EXPLOSION_K, 0.4f));
+    forces.push_back(new ExplosionGenerator(c, EXPLOSION_RADIUS, EXPLOSION_K, EXPLOSION_TAU));
 
     ParticleSystem* ps = new ParticleSystem(m, info, forces);
     particleSystems.push_back(ps);
@@ -411,5 +380,77 @@ void FinalScene::updateExplosions(double dt)
             it = explosions.erase(it);
         }
         else ++it;
+    }
+}
+
+// Rafaga al superar los muros + gravedad extra por encima de ellos. Vale para cualquier personaje.
+void FinalScene::updateFlight(Character* c, double dt, bool frozen)
+{
+    if (!c) return;
+    auto& f = c->flight;
+    physx::PxRigidDynamic* b = c->getBody();
+    physx::PxVec3 p = c->getPosition();
+    physx::PxVec3 v = b->getLinearVelocity();
+    const float clearY = BLOCK_SIZE + c->getRadius();   // centro por encima de las tapas de los muros
+
+    if (!f.active) {
+        if (f.armed && p.y > clearY && v.y > 0.0f) {
+            Vector3 w = windSR.getVelocidad();
+            physx::PxVec3 dir(w.x, 0.0f, w.z);
+            if (dir.magnitude() > 1e-4f) {
+                dir.normalize();
+                v.x = dir.x * GUST_SPEED;
+                v.z = dir.z * GUST_SPEED;
+                b->setLinearVelocity(v);
+                f.active = true;
+                f.armed = false;
+                f.time = 0.0f;
+            }
+        }
+        if (p.y < BLOCK_SIZE) f.armed = true;
+    }
+    else {
+        f.time += (float)dt;
+        if (f.time > 0.4f && std::fabs(v.y) < 0.2f) f.active = false;   // ha aterrizado
+    }
+
+    // Gravedad extra una vez pasado el punto mas alto del salto
+    if (p.y > BLOCK_SIZE && v.y < 0.5f)
+        b->addForce(physx::PxVec3(0.0f, -EXTRA_GRAVITY, 0.0f), physx::PxForceMode::eACCELERATION);
+
+    // Control: 0 durante la rafaga y, al aterrizar, vuelve poco a poco
+    if (f.active) f.blend = 0.0f;
+    else f.blend = (std::min)(1.0f, f.blend + (float)dt / GUST_RECOVERY);
+    c->setControl(frozen ? 0.0f : f.blend * f.blend);
+}
+
+void FinalScene::addPerimeter(int cols, int rows)
+{
+    const float T = 2.5f;                                   // semigrosor de los muros exteriores
+
+    // Extension del laberinto: la celda (i,j) esta centrada en (j*2B, i*2B) y mide 2B
+    const float minX = -BLOCK_SIZE;
+    const float maxX = (2.0f * cols - 1.0f) * BLOCK_SIZE;
+    const float minZ = -BLOCK_SIZE;
+    const float maxZ = (2.0f * rows - 1.0f) * BLOCK_SIZE;
+    const float W = maxX - minX, D = maxZ - minZ;
+    const float cx = (minX + maxX) * 0.5f, cz = (minZ + maxZ) * 0.5f;
+
+    // Desde el fondo del suelo (-BLOCK_SIZE) hasta PERIMETER_TOP
+    const float halfH = (PERIMETER_TOP + BLOCK_SIZE) * 0.5f;
+    const float cy = (PERIMETER_TOP - BLOCK_SIZE) * 0.5f;
+
+    struct Side { physx::PxVec3 half, pos; };
+    const Side sides[4] = {
+        { { W * 0.5f + 2 * T, halfH, T },{ cx, cy, minZ - T } },   // norte (cierra tambien las esquinas)
+        { { W * 0.5f + 2 * T, halfH, T },{ cx, cy, maxZ + T } },   // sur
+        { { T, halfH, D * 0.5f },{ minX - T, cy, cz } },           // oeste
+        { { T, halfH, D * 0.5f },{ maxX + T, cy, cz } },           // este
+    };
+
+    for (const Side& s : sides) {
+        physx::PxShape* shape = CreateShape(physx::PxBoxGeometry(s.half), mat);
+        addWall(shape, s.pos);
+        shape->release();       // el actor ya tiene su referencia
     }
 }

@@ -46,6 +46,15 @@ public:
     float getRadius() const { return bodyRadius; }
     void setControl(float s) { control = s; }  
 
+    struct FlightState {
+        bool  active = false;   // volando por la rafaga
+        bool  armed = true;    // listo para recibir una rafaga
+        float time = 0.0f;
+        float blend = 1.0f;    // 0 = sin control, 1 = control total
+    };
+    FlightState flight;
+    void resetFlight() { flight = FlightState(); }
+
 protected:
     void rotate(const physx::PxQuat& q);
     physx::PxQuat getQuaternionForNewDirection();
