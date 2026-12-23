@@ -103,7 +103,15 @@ PxQuat Character::getQuaternionForNewDirection()
 
     if (d.isZero()) return body->getGlobalPose().q;
 
-    float yaw = std::atan2(-d.x, -d.z);
-    return PxQuat(yaw, PxVec3(0, 1, 0));
+    float qx = 0.0f, qy, qz = 0.0f, qw;
+    if (d.z > 0.999f) {                    
+        qy = 1.0f;
+        qw = 0.0f;
+    }
+    else {
+        float n = std::sqrt(2.0f * (1.0f - d.z));
+        qy = -d.x / n;
+        qw = (1.0f - d.z) / n;
+    }
+    return PxQuat(qx, qy, qz, qw);         
 }
-
