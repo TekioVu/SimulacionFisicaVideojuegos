@@ -11,6 +11,7 @@ extern physx::PxScene* gScene;
 
 void FinalScene::init()
 {
+    _mt.seed(std::random_device{}());   // semilla distinta en cada ejecucion
     // Material sin friccion ni rebote: los personajes resbalan por los muros
     mat = gPhysics->createMaterial(0.0f, 0.0f, 0.0f);
     mat->setRestitutionCombineMode(physx::PxCombineMode::eMIN);

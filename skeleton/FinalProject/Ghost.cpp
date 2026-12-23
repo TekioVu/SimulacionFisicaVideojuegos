@@ -73,6 +73,29 @@ void Ghost::calcNewDir(int r, int c, bool freeUp, bool freeDown, bool freeLeft, 
 void Ghost::update(double dt)
 {
     updateLegs();
+
+    // Antiasco: quiere avanzar pero casi no avanza (bloqueado por algo)
+    if (actualDir != NONE && control > 0.5f) {
+        PxVec3 v = body->getLinearVelocity();
+        v.y = 0.0f;
+        float along = v.dot(dirToVector(actualDir));
+        stuckTime = (along < 2.0f) ? stuckTime + (float)dt : 0.0f;
+
+        if (stuckTime > stuckLimit) {
+            tDir back = NONE;
+            switch (actualDir) {
+            case UP: back = DOWN; break;
+            case DOWN: back = UP; break;
+            case LEFT: back = RIGHT; break;
+            case RIGHT: back = LEFT; break;
+            default: break;
+            }
+            setNextDir(back);                                    // Map aplica la media vuelta
+            stuckTime = 0.0f;
+            stuckLimit = (float)UniformDistribution(0.4, 1.2);   // espera distinta cada vez
+        }
+    }
+    else stuckTime = 0.0f;
 }
 
 void Ghost::updateLegs()

@@ -23,4 +23,7 @@ private:
     std::array<physx::PxTransform, NUM_LEGS> legTransforms;
     std::array<physx::PxVec3, NUM_LEGS> legOffsets;
     std::array<RenderItem*, NUM_LEGS> legItems{};
+
+    float stuckTime = 0.0f;
+    float stuckLimit = 0.6f;
 };
