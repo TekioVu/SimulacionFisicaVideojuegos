@@ -9,7 +9,7 @@ Ghost::Ghost(PxPhysics* physics, PxScene* scene, PxMaterial* material,
 {
     // Trigger algo menor que el cuerpo: onTrigger avisa cuando Pac-Man lo toca.
     // (Primero se quita de la simulacion y luego se marca como trigger.)
-    PxShape* trigger = CreateShape(PxSphereGeometry(BODY_RADIUS * 0.8f), material);
+    PxShape* trigger = CreateShape(PxSphereGeometry(BODY_RADIUS * 1.3f), material);
     trigger->setFlag(PxShapeFlag::eSIMULATION_SHAPE, false);
     trigger->setFlag(PxShapeFlag::eTRIGGER_SHAPE, true);
     body->attachShape(*trigger);

@@ -8,6 +8,7 @@ public:
         const physx::PxVec3& pos);
     void keyPress(unsigned char key, const physx::PxTransform& camera);
     void update(double dt) override;
+    void setCameraFrozen(bool f) { camFrozen = f; }
 
 private:
     static constexpr float RADIUS = 4.0f;   // debe ser < BLOCK_SIZE (el pasillo mide 2*BLOCK_SIZE)
@@ -27,4 +28,5 @@ private:
     physx::PxVec3 camDir{ 0, 0, -1 };
     bool camInit = false;
     float camSmooth = 6.0f;
+    bool camFrozen = false;
 };

@@ -1,13 +1,13 @@
 28 31
 xxxxxxxxxxxxxxxxxxxxxxxxxxxx
-xooooooooooooxxoooooooooooox
+xooooooJoooooxxoooJoooooooox
 xoxxxxoxxxxxoxxoxxxxxoxxxxox
 xOxxxxoxxxxxoxxoxxxxxoxxxxOx
 xoxxxxoxxxxxoxxoxxxxxoxxxxox
 xooooooooooooJooooooooooooox
 xoxxxxoxxoxxxxxxxxoxxoxxxxox
 xoxxxxoxxoxxxxxxxxoxxoxxxxox
-xooooooxxooooxxooooxxoooooox
+xooJoooxxooooxxooooxxoooooox
 xxxxxxoxxxxx-xx-xxxxxoxxxxxx
 xxxxxxoxxxxx-xx-xxxxxoxxxxxx
 xxxxxxoxx--g-gg-g--xxoxxxxxx
@@ -15,11 +15,11 @@ xxxxxxoxx-xxxnnxxx-xxoxxxxxx
 xxxxxxoxx-xnnnnnnx-xxoxxxxxx
 ------o---xnnnnnnx---o------
 xxxxxxoxx-xnnnnnnx-xxoxxxxxx
-xxxxxxoxx-xxxxxxxx-xxoxxxxxx
+xxxxxxoxx-xxxxxxxx-xxJxxxxxx
 xxxxxxoxx----------xxoxxxxxx
 xxxxxxoxx-xxxxxxxx-xxoxxxxxx
 xxxxxxoxx-xxxxxxxx-xxoxxxxxx
-xooooooooooooxxoooooooooooox
+xoooJooooooooxxoooooooooooox
 xoxxxxoxxxxxoxxoxxxxxoxxxxox
 xoxxxxoxxxxxoxxoxxxxxoxxxxox
 xOooxxoooooooP-oooJoooxxooOx

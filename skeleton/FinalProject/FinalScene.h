@@ -3,6 +3,7 @@
 #include "../Particle/ParticleSystem.h"
 #include "../Particle/Particle.h"
 #include "../Forces/WindGenerator.h"
+#include "../Forces/ExplosionGenerator.h"
 #include "../Practica5/VientoSR.h"
 #include "PacMan.h"
 #include "Ghost.h"
@@ -87,4 +88,17 @@ private:
 	float gustBlend = 1.0f;                        // 0 = sin control, 1 = control total
 	static constexpr float EXTRA_GRAVITY = 40.0f;   // se suma a los 9.8 de la escena
 	VientoSR windSR{ Vector3(WIND_SPEED, 0.0f, 0.0f), 5000.0f };   // k1: fuerza del empuje
+
+	struct Explosion { ParticleSystem* ps; float timeLeft; };
+	std::vector<Explosion> explosions;
+	void spawnExplosion(const physx::PxVec3& pos);
+	void updateExplosions(double dt);
+
+	static constexpr float DEATH_TIME = 1.8f;   // segundos que se ve la explosion antes de reaparecer
+	bool dying = false;
+	float dyingTime = 0.0f;
+
+	static constexpr float EXPLOSION_TIME = 0.8f;      // lo que vive el sistema (s)
+	static constexpr float EXPLOSION_RADIUS = 20.0f;
+	static constexpr float EXPLOSION_K = 8000.0f;   // intensidad
 };

@@ -80,6 +80,14 @@ void FinalScene::update(double dt)
         jp->apply(d);
     }
 
+    if (dying) {
+        dyingTime += (float)dt;
+        if (dyingTime >= DEATH_TIME) {
+            dying = false;
+            if (pacman) pacman->setCameraFrozen(false);   // la camara vuela hasta el punto de inicio
+        }
+    }
+
     if (pacman) {
         physx::PxRigidDynamic* b = pacman->getBody();
         physx::PxVec3 p = pacman->getPosition();
@@ -107,17 +115,19 @@ void FinalScene::update(double dt)
             if (gustTime > 0.4f && std::fabs(v.y) < 0.2f) gustActive = false;   // ha aterrizado
         }
         // Gravedad extra por encima de los muros, pero solo una vez pasado el punto mas alto del salto:
-// si actuara tambien al subir, recortaria el salto y no llegaria a superar los muros.
+        // si actuara tambien al subir, recortaria el salto y no llegaria a superar los muros.
         if (p.y > BLOCK_SIZE && v.y < 0.5f)
             b->addForce(physx::PxVec3(0.0f, -EXTRA_GRAVITY, 0.0f), physx::PxForceMode::eACCELERATION);
         // Control: 0 durante la rafaga y, al aterrizar, vuelve poco a poco (curva suave)
         if (gustActive) gustBlend = 0.0f;
         else gustBlend = (std::min)(1.0f, gustBlend + (float)dt / GUST_RECOVERY);
-        pacman->setControl(gustBlend * gustBlend);
+        pacman->setControl(dying ? 0.0f : gustBlend * gustBlend);
     }
 
     // 2) Decidir direcciones y aplicar fuerzas; main.cpp llama despues a gScene->simulate()
+    updateExplosions(dt);
     for (auto ps : particleSystems) ps->update(dt);
+
     mapa.moveCharacters(dt);
     updateWind(dt);
 }
@@ -138,13 +148,18 @@ void FinalScene::processEvents()
     events.eatenPills.clear();
 
     if (events.pacmanCaught) {
-        gustActive = false;
-        gustArmed = true;
         events.pacmanCaught = false;
-        gustBlend = 1.0f;
-        if (pacman) {                             // por ahora: vuelve al punto de inicio
+        if (pacman && !dying) {                       // si ya esta muriendo, se ignora
+            gustActive = false;
+            gustArmed = true;
+            gustBlend = 1.0f;
+
+            spawnExplosion(pacman->getPosition());
+            pacman->setCameraFrozen(true);            // la camara se queda mirando la explosion
             pacman->stop();
             pacman->setPosition(pacmanSpawn);
+            dying = true;
+            dyingTime = 0.0f;
         }
     }
 }
@@ -343,4 +358,58 @@ void FinalScene::updateWind(double dt)
     windAngle += std::clamp(diff, -maxStep, maxStep);
 
     setWindDirection(std::cos(windAngle), std::sin(windAngle));
+}
+
+void FinalScene::spawnExplosion(const physx::PxVec3& p)
+{
+    Vector3D c{ p.x, p.y, p.z };
+
+    ParticleModel m;
+    m.pos = c;
+    m.vel = Vector3D{ 0.0f, 0.0f, 0.0f };
+    m.acc = Vector3D{ 0.0f, 0.0f, 0.0f };
+    m.damping = 0.98f;
+    m.radius = 0.6f;
+    m.lifeTime = 0.9f;
+    m.color = Vector3D{ 1.0f, 0.85f, 0.1f };   // amarillo
+    m.opacity = 0.9f;
+
+    ParticleGeneratorInfo info;
+    info.pos = VectorSpec(UNIFORM);
+    info.pos.variability = { 1.5, 1.5, 1.5 };     // nube pequena y esferica alrededor de Pac-Man
+    info.vel = VectorSpec(NORMAL);
+    info.vel.variability = { 2.0, 2.0, 2.0 };     // gaussiana isotropa: sin direccion preferente
+    info.acc = VectorSpec(UNIFORM);
+    info.acc.variability = { 0.0, 0.0, 0.0 };
+    info.color = VectorSpec(UNIFORM);
+    info.color.variability = { 0.0, 0.15, 0.0 };  // de amarillo a naranja
+    info.damping = ScalarSpec(UNIFORM);
+    info.damping.variability = { 0.01 };
+    info.radius = ScalarSpec(UNIFORM);
+    info.radius.variability = { 0.3 };
+    info.lifeTime = ScalarSpec(UNIFORM);
+    info.lifeTime.variability = { 0.3 };
+    info.oppacity = ScalarSpec(UNIFORM);
+    info.oppacity.variability = { 0.1f };
+
+    std::vector<ForceGenerator*> forces;
+    forces.push_back(new ExplosionGenerator(c, EXPLOSION_RADIUS, EXPLOSION_K, 0.4f));
+
+    ParticleSystem* ps = new ParticleSystem(m, info, forces);
+    particleSystems.push_back(ps);
+    explosions.push_back({ ps, EXPLOSION_TIME });
+}
+
+void FinalScene::updateExplosions(double dt)
+{
+    for (auto it = explosions.begin(); it != explosions.end();) {
+        it->timeLeft -= (float)dt;
+        if (it->timeLeft <= 0.0f) {
+            particleSystems.erase(std::remove(particleSystems.begin(), particleSystems.end(), it->ps),
+                particleSystems.end());
+            delete it->ps;
+            it = explosions.erase(it);
+        }
+        else ++it;
+    }
 }
