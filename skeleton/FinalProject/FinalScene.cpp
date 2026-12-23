@@ -310,8 +310,7 @@ void FinalScene::createWindSystem()
     forces.push_back(windGen);
     particleSystems.push_back(new ParticleSystem(windModel, windInfo, forces));
 
-    std::uniform_real_distribution<float> a0(0.0f, 6.2831853f);
-    windAngle = windTarget = a0(windRng);
+    windAngle = windTarget = (float)UniformDistribution(0.0, 6.2831853);
     windTimer = 0.0f;
     setWindDirection(std::cos(windAngle), std::sin(windAngle));
 }
@@ -334,10 +333,8 @@ void FinalScene::updateWind(double dt)
     windTimer += (float)dt;
     if (windTimer >= windNextChange) {
         windTimer = 0.0f;
-        std::uniform_real_distribution<float> angle(0.0f, TWO_PI);
-        std::uniform_real_distribution<float> wait(6.0f, 12.0f);   // entre 6 y 12 s
-        windTarget = angle(windRng);
-        windNextChange = wait(windRng);
+        windTarget = (float)UniformDistribution(0.0, TWO_PI);
+        windNextChange = (float)UniformDistribution(6.0, 12.0);   // entre 6 y 12 s
     }
 
     // Girar hacia el objetivo por el camino mas corto, a velocidad limitada

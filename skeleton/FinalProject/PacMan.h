@@ -12,7 +12,7 @@ public:
 private:
     static constexpr float RADIUS = 4.0f;   // debe ser < BLOCK_SIZE (el pasillo mide 2*BLOCK_SIZE)
 
-    enum class CamMode { FirstPerson, ThirdPerson, TopDown };
+    enum class CamMode { ThirdPerson, TopDown };
     void updateCamera(double dt);
     void cycleCamera();
 

@@ -28,7 +28,7 @@ Character::tDir PacMan::vecToDir(const physx::PxVec3& v)
 
 void PacMan::cycleCamera()
 {
-    camMode = static_cast<CamMode>((static_cast<int>(camMode) + 1) % 3);
+    camMode = static_cast<CamMode>((static_cast<int>(camMode) + 1) % 2);
 }
 
 Character::tDir PacMan::resolveDir(Input in) const
@@ -84,10 +84,6 @@ void PacMan::updateCamera(double dt)
     physx::PxVec3 targetEye, targetDir;
 
     switch (camMode) {
-    case CamMode::FirstPerson:
-        targetEye = p + d * 8.0f;
-        targetDir = d;
-        break;
     case CamMode::ThirdPerson:
         targetEye = p - d * 30.0f + physx::PxVec3(0, 20.0f, 0);
         targetDir = (p + d * 20.0f - targetEye).getNormalized();
