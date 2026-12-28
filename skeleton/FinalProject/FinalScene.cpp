@@ -11,11 +11,12 @@ extern physx::PxScene* gScene;
 
 void FinalScene::init()
 {
-    _mt.seed(std::random_device{}());   // semilla distinta en cada ejecucion
-    // Material sin friccion ni rebote: los personajes resbalan por los muros
+    _mt.seed(std::random_device{}());   
+    
     mat = gPhysics->createMaterial(0.0f, 0.0f, 0.0f);
     mat->setRestitutionCombineMode(physx::PxCombineMode::eMIN);
     mat->setFrictionCombineMode(physx::PxCombineMode::eMIN);
+
     gScene->setSimulationEventCallback(&events);
     ReadMap();
 }
@@ -69,15 +70,13 @@ void FinalScene::cleanup()
 
 void FinalScene::update(double dt)
 {
-    // 1) Procesar los eventos de la simulacion anterior (aqui es seguro tocar la escena)
     processEvents();
 
-    // Plataformas de salto: el muelle solo actua si el cuerpo esta realmente sobre la placa
     for (auto& c : events.onPlatform) {
         auto* jp = static_cast<JumpPlatform*>(c.platform->userData);
         auto* d = c.body->is<physx::PxRigidDynamic>();
         if (!jp || !d) continue;
-        if (!jp->covers(d->getGlobalPose().p, 4.0f)) continue;   // par obsoleto: ignorar
+        if (!jp->covers(d->getGlobalPose().p, 4.0f)) continue;   
         jp->apply(d);
     }
 
@@ -85,14 +84,13 @@ void FinalScene::update(double dt)
         dyingTime += (float)dt;
         if (dyingTime >= DEATH_TIME) {
             dying = false;
-            if (pacman) pacman->setCameraFrozen(false);   // la camara vuela hasta el punto de inicio
+            if (pacman) pacman->setCameraFrozen(false);   
         }
     }
 
     updateFlight(pacman, dt, dying);
     for (auto g : ghosts) updateFlight(g, dt, false);
 
-    // 2) Decidir direcciones y aplicar fuerzas; main.cpp llama despues a gScene->simulate()
     updateExplosions(dt);
     for (auto ps : particleSystems) ps->update(dt);
 
@@ -107,9 +105,9 @@ void FinalScene::processEvents()
         auto it = std::find(pills.begin(), pills.end(), p);
         if (it == pills.end()) continue;          // duplicado: ya comida
 
-        // if (p->power) { ... aqui activarias el modo "fantasmas asustados" ... }
+        //if (p->power) { ... aqui activarias el modo "fantasmas asustados" ... }
         p->item->release();
-        p->actor->release();                      // lo saca de la escena
+        p->actor->release();                      
         delete p;
         pills.erase(it);
     }
@@ -117,11 +115,11 @@ void FinalScene::processEvents()
 
     if (events.pacmanCaught) {
         events.pacmanCaught = false;
-        if (pacman && !dying) {                       // si ya esta muriendo, se ignora
+        if (pacman && !dying) {                      
             pacman->resetFlight();
 
             spawnExplosion(pacman->getPosition());
-            pacman->setCameraFrozen(true);            // la camara se queda mirando la explosion
+            pacman->setCameraFrozen(true);           
             pacman->stop();
             pacman->setPosition(pacmanSpawn);
             dying = true;
@@ -138,8 +136,6 @@ void FinalScene::keyPress(unsigned char key, const physx::PxTransform& camera) {
 
 void FinalScene::addRenderItem(physx::PxShape* shape, const Vector3& pos, const Colors& color)
 {
-    // OJO: m_transforms debe ser std::deque (no std::vector): RenderItem guarda un puntero
-    // a cada elemento y un vector lo invalida al reasignar memoria.
     m_transforms.push_back(physx::PxTransform(physx::PxVec3(pos.x, pos.y, pos.z)));
     m_renderItems.push_back(new RenderItem(shape, &m_transforms.back(), Color(color)));
 }
@@ -178,14 +174,12 @@ void FinalScene::ReadMap() {
     mapRows = fils;
     std::vector<std::string> lineas(fils, std::string(cols, ' '));
 
-    // Formas compartidas por todos los muros / pastillas.
-    // (Si tu CreateShape crea formas exclusivas, crea una por actor.)
     physx::PxShape* block = CreateShape(physx::PxBoxGeometry(BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE), mat);
 
-    // Pastillas: trigger. Primero se quita de la simulacion y luego se marca como trigger.
     physx::PxShape* pillShape = CreateShape(physx::PxSphereGeometry(PILL_RADIUS), mat);
     pillShape->setFlag(physx::PxShapeFlag::eSIMULATION_SHAPE, false);
     pillShape->setFlag(physx::PxShapeFlag::eTRIGGER_SHAPE, true);
+
     physx::PxShape* powerShape = CreateShape(physx::PxSphereGeometry(POWER_RADIUS), mat);
     powerShape->setFlag(physx::PxShapeFlag::eSIMULATION_SHAPE, false);
     powerShape->setFlag(physx::PxShapeFlag::eTRIGGER_SHAPE, true);
@@ -223,11 +217,11 @@ void FinalScene::ReadMap() {
                 break;
             }
             case 'J': {
-                float floorY = -BLOCK_SIZE + 0.1f;   // cara superior del suelo
+                float floorY = -BLOCK_SIZE + 0.1f;  
                 JumpPlatform* jp = new JumpPlatform(gPhysics, gScene, mat,
                     physx::PxVec3(pos.x, floorY, pos.z), Vector4(1.0f, 0.5f, 0.0f, 1.0f));
                 platforms.push_back(jp);
-                events.platformActors.insert(jp->getActor());   // para que GameEvents lo reconozca
+                events.platformActors.insert(jp->getActor());  
                 break;
             }
 
@@ -236,7 +230,6 @@ void FinalScene::ReadMap() {
 
     mapa.load(lineas);
 
-    // Los actores ya tienen su referencia a las formas; soltamos la del creador
     block->release();
     pillShape->release();
     powerShape->release();
@@ -255,11 +248,11 @@ void FinalScene::createWindSystem()
     const float sizeZ = (mapRows - 1) * cell;
 
     const float life = 2.5f;
-    const float margin = WIND_SPEED * life * 0.6f;   // margen en TODOS los lados: vale para cualquier direccion
+    const float margin = WIND_SPEED * life * 0.6f;   
 
     ParticleModel windModel;
     windModel.pos = Vector3D{ sizeX * 0.5f, 2.0f, sizeZ * 0.5f };
-    windModel.vel = Vector3D{ 0.0f, 0.0f, 0.0f };   // las acelera el generador
+    windModel.vel = Vector3D{ 0.0f, 0.0f, 0.0f };  
     windModel.acc = Vector3D{ 0.0f, 0.0f, 0.0f };
     windModel.damping = 1.0f;
     windModel.radius = 0.25f;
@@ -285,7 +278,6 @@ void FinalScene::createWindSystem()
     windInfo.oppacity = ScalarSpec(UNIFORM);
     windInfo.oppacity.variability = { 0.2f };
 
-    // Direccion inicial: +X
     windGen = new WindGenerator(Vector3D{ WIND_SPEED, 0.0f, 0.0f }, 2.0f);
 
     std::vector<ForceGenerator*> forces;
@@ -302,8 +294,8 @@ void FinalScene::setWindDirection(float dx, float dz)
     float len = std::sqrt(dx * dx + dz * dz);
     if (!windGen || len < 1e-6f) return;
     Vector3D v{ dx / len * WIND_SPEED, 0.0f, dz / len * WIND_SPEED };
-    windGen->setWindSpeed(v);                                          // indicador (particulas)
-    windSR.setVelocidad(Vector3(v.x, 0.0f, v.z));                      // viento real
+    windGen->setWindSpeed(v);                                        
+    windSR.setVelocidad(Vector3(v.x, 0.0f, v.z));                    
 }
 
 void FinalScene::updateWind(double dt)
@@ -311,16 +303,14 @@ void FinalScene::updateWind(double dt)
     if (!windGen) return;
     const float TWO_PI = 6.2831853f;
 
-    // De vez en cuando, nuevo objetivo aleatorio
     windTimer += (float)dt;
     if (windTimer >= windNextChange) {
         windTimer = 0.0f;
         windTarget = (float)UniformDistribution(0.0, TWO_PI);
-        windNextChange = (float)UniformDistribution(6.0, 12.0);   // entre 6 y 12 s
+        windNextChange = (float)UniformDistribution(6.0, 12.0);  
     }
 
-    // Girar hacia el objetivo por el camino mas corto, a velocidad limitada
-    float diff = std::remainder(windTarget - windAngle, TWO_PI);   // en [-pi, pi]
+    float diff = std::remainder(windTarget - windAngle, TWO_PI);   
     float maxStep = WIND_TURN_RATE * (float)dt;
     windAngle += std::clamp(diff, -maxStep, maxStep);
 
@@ -335,28 +325,28 @@ void FinalScene::spawnExplosion(const physx::PxVec3& p)
     m.pos = c;
     m.vel = Vector3D{ 0.0f, 0.0f, 0.0f };
     m.acc = Vector3D{ 0.0f, 0.0f, 0.0f };
-    m.damping = 0.995f;                          // pierden poca velocidad: salen lejos
-    m.radius = 1.4f;                            // bolas grandes
-    m.lifeTime = 0.7f;                            // igual que EXPLOSION_TIME: desaparecen a la vez
-    m.color = Vector3D{ 1.0f, 0.85f, 0.1f };   // amarillo
-    m.opacity = 1.0f;                            // bolas solidas
-    m.mass = 2.0f;                            // <- ver nota
+    m.damping = 0.995f;                        
+    m.radius = 1.4f;                            
+    m.lifeTime = 0.7f;                            
+    m.color = Vector3D{ 1.0f, 0.85f, 0.1f };   
+    m.opacity = 1.0f;                          
+    m.mass = 2.0f;                        
 
     ParticleGeneratorInfo info;
     info.pos = VectorSpec(NORMAL);
-    info.pos.variability = { 3.0, 3.0, 3.0 };     // nube esferica: ~95% dentro de radio 6 (Pac-Man mide 4)
+    info.pos.variability = { 3.0, 3.0, 3.0 };    
 
     info.vel = VectorSpec(NORMAL);
-    info.vel.variability = { 8.0, 8.0, 8.0 };     // mas dispersion inicial en todas las direcciones
+    info.vel.variability = { 8.0, 8.0, 8.0 };    
 
     info.acc = VectorSpec(UNIFORM);
     info.acc.variability = { 0.0, 0.0, 0.0 };
     info.color = VectorSpec(UNIFORM);
-    info.color.variability = { 0.0, 0.15, 0.0 };  // de amarillo a naranja
+    info.color.variability = { 0.0, 0.15, 0.0 };  
     info.damping = ScalarSpec(UNIFORM);
     info.damping.variability = { 0.004 };
     info.radius = ScalarSpec(UNIFORM);
-    info.radius.variability = { 0.7 };            // bolas de tamanos distintos
+    info.radius.variability = { 0.7 };            
     info.lifeTime = ScalarSpec(UNIFORM);
     info.lifeTime.variability = { 0.1 };
     info.oppacity = ScalarSpec(UNIFORM);
@@ -384,7 +374,6 @@ void FinalScene::updateExplosions(double dt)
     }
 }
 
-// Rafaga al superar los muros + gravedad extra por encima de ellos. Vale para cualquier personaje.
 void FinalScene::updateFlight(Character* c, double dt, bool frozen)
 {
     if (!c) return;
@@ -392,7 +381,7 @@ void FinalScene::updateFlight(Character* c, double dt, bool frozen)
     physx::PxRigidDynamic* b = c->getBody();
     physx::PxVec3 p = c->getPosition();
     physx::PxVec3 v = b->getLinearVelocity();
-    const float clearY = BLOCK_SIZE + c->getRadius();   // centro por encima de las tapas de los muros
+    const float clearY = BLOCK_SIZE + c->getRadius(); 
 
     if (!f.active) {
         if (f.armed && p.y > clearY && v.y > 0.0f) {
@@ -412,14 +401,12 @@ void FinalScene::updateFlight(Character* c, double dt, bool frozen)
     }
     else {
         f.time += (float)dt;
-        if (f.time > 0.4f && std::fabs(v.y) < 0.2f) f.active = false;   // ha aterrizado
+        if (f.time > 0.4f && std::fabs(v.y) < 0.2f) f.active = false;  
     }
 
-    // Gravedad extra una vez pasado el punto mas alto del salto
     if (p.y > BLOCK_SIZE && v.y < 0.5f)
         b->addForce(physx::PxVec3(0.0f, -EXTRA_GRAVITY, 0.0f), physx::PxForceMode::eACCELERATION);
 
-    // Control: 0 durante la rafaga y, al aterrizar, vuelve poco a poco
     if (f.active) f.blend = 0.0f;
     else f.blend = (std::min)(1.0f, f.blend + (float)dt / GUST_RECOVERY);
     c->setControl(frozen ? 0.0f : f.blend * f.blend);
@@ -427,9 +414,8 @@ void FinalScene::updateFlight(Character* c, double dt, bool frozen)
 
 void FinalScene::addPerimeter(int cols, int rows)
 {
-    const float T = 2.5f;                                   // semigrosor de los muros exteriores
+    const float T = 2.5f;                                 
 
-    // Extension del laberinto: la celda (i,j) esta centrada en (j*2B, i*2B) y mide 2B
     const float minX = -BLOCK_SIZE;
     const float maxX = (2.0f * cols - 1.0f) * BLOCK_SIZE;
     const float minZ = -BLOCK_SIZE;
@@ -437,13 +423,12 @@ void FinalScene::addPerimeter(int cols, int rows)
     const float W = maxX - minX, D = maxZ - minZ;
     const float cx = (minX + maxX) * 0.5f, cz = (minZ + maxZ) * 0.5f;
 
-    // Desde el fondo del suelo (-BLOCK_SIZE) hasta PERIMETER_TOP
     const float halfH = (PERIMETER_TOP + BLOCK_SIZE) * 0.5f;
     const float cy = (PERIMETER_TOP - BLOCK_SIZE) * 0.5f;
 
     struct Side { physx::PxVec3 half, pos; };
     const Side sides[4] = {
-        { { W * 0.5f + 2 * T, halfH, T },{ cx, cy, minZ - T } },   // norte (cierra tambien las esquinas)
+        { { W * 0.5f + 2 * T, halfH, T },{ cx, cy, minZ - T } },   // norte 
         { { W * 0.5f + 2 * T, halfH, T },{ cx, cy, maxZ + T } },   // sur
         { { T, halfH, D * 0.5f },{ minX - T, cy, cz } },           // oeste
         { { T, halfH, D * 0.5f },{ maxX + T, cy, cz } },           // este
@@ -452,6 +437,6 @@ void FinalScene::addPerimeter(int cols, int rows)
     for (const Side& s : sides) {
         physx::PxShape* shape = CreateShape(physx::PxBoxGeometry(s.half), mat);
         addWall(shape, s.pos);
-        shape->release();       // el actor ya tiene su referencia
+        shape->release();       
     }
 }

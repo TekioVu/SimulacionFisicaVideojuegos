@@ -14,9 +14,9 @@ public:
 
 private:
     static constexpr int NUM_LEGS = 4;
-    static constexpr float BODY_RADIUS = 4.0f;   // debe ser < BLOCK_SIZE (el pasillo mide 2*BLOCK_SIZE)
+    static constexpr float BODY_RADIUS = 4.0f;   
 
-    int lastR = -1, lastC = -1;   // última celda en la que decidió
+    int lastR = -1, lastC = -1; 
 
     void updateLegs();
 
