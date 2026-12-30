@@ -11,7 +11,7 @@ public:
     void setCameraFrozen(bool f) { camFrozen = f; }
 
 private:
-    static constexpr float RADIUS = 4.0f;   // debe ser < BLOCK_SIZE (el pasillo mide 2*BLOCK_SIZE)
+    static constexpr float RADIUS = 4.0f;  
 
     enum class CamMode { ThirdPerson, TopDown };
     void updateCamera(double dt);

@@ -122,7 +122,7 @@ void initPhysics(bool interactive)
 	SceneManager::instance().registerScene<P5S_Scene>("P5S_Scene");
 
 	// Cargar la escena inicial
-	SceneManager::instance().changeScene("EscenaVacia");
+	SceneManager::instance().changeScene("FinalScene");
 	
 }
 

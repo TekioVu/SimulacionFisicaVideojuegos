@@ -1,153 +1,93 @@
-# Simulación Física en Videojuegos
+# Pac-Dimension
 
- 
+Proyecto final de la asignatura. Una versión en 3D del clásico Pac-Man, hecha con **PhysX** y con efectos físicos añadidos: plataformas de salto, viento, ráfagas, bloques que caen y explosiones.
 
-**Facultad de Informática — Universidad Complutense de Madrid (UCM)**  
+**Autor:** Sergio Valiente Urueña
+**Release del proyecto final:** `[TAG]` (completar con el nombre del release en GitHub)
 
-**Grado en Desarrollo de Videojuegos** | 3er Curso
+## Objetivo
 
-  
+Come todas las píldoras del laberinto y evita que los fantasmas te atrapen. Si un fantasma te toca, Pac-Man explota y reaparece en su punto de inicio.
 
-   ---
+Además del laberinto clásico, hay tres elementos que cambian el juego:
 
-  
+- **Plataformas de salto (naranjas):** te lanzan por encima de los muros.
+- **Viento:** el viento cambia de dirección de forma aleatoria y, si saltas por encima de los muros, una ráfaga te arrastra en esa dirección. Las partículas azul claro indican hacia dónde sopla.
+- **Bloques que caen:** cada pocos segundos cae un bloque gris sobre el laberinto. Al aterrizar se queda fijo y corta el paso, y si te cae encima, mueres.
 
-  Bienvenido al repositorio oficial del  **skeleton** base para las prácticas de la asignatura  **Simulación Física en Videojuegos**. Este proyecto contiene la plantilla de inicio integrada con el motor de física  **NVIDIA PhysX 4.1** y el sistema de renderizado para las prácticas del laboratorio.
+## Cómo jugar
 
-  
+### Controles
 
- ---
- ## 🏗️ Arquitectura del Proyecto y Sistema de Escenas
+| Tecla | Acción |
+|---|---|
+| `i` | Mover hacia delante |
+| `k` | Mover hacia atrás |
+| `j` | Mover a la izquierda |
+| `l` | Mover a la derecha |
+| `c` | Cambiar de cámara (tercera persona / cenital) |
 
-El proyecto utiliza una arquitectura modular basada en **escenas independientes** gestionadas por un patrón Singleton `SceneManager`.
+El movimiento depende de la cámara:
 
-### 1. Clase Base `Scene`
-Todas las prácticas o entornos de prueba heredan de la interfaz `Scene` (`Scene.h`):
-* **`init()`**: Se ejecuta una sola vez al cargar la escena. Ideal para crear cuerpos físicos, geometrías y registrar objetos de renderizado.
-* **`update(double dt)`**: Bucle de actualización por frame (lógica, integración de partículas o fuerzas).
-* **`keyPress(unsigned char key, const physx::PxTransform& camera)`**: Gestión de eventos de teclado locales de la escena.
-* **`cleanup()`**: Se invoca al salir de la escena. **Es obligatorio deregistrar y liberar los `RenderItem` aquí para no dejar fugas de memoria**.
+- **Cenital:** absoluto. `i` sube, `k` baja, `j` va a la izquierda y `l` a la derecha del mapa.
+- **Tercera persona:** relativo a hacia dónde mira Pac-Man. `i` sigue recto, `k` da media vuelta, y `j` y `l` giran a su izquierda y a su derecha.
 
-### 2. Gestor Global `SceneManager`
-El `SceneManager` administra el registro y las transiciones diferidas entre escenas:
-* **Registro de escenas:** En `main.cpp`, registra tus prácticas usando `registerScene<TuEscena>("NombreEscena")`.
-* **Cambio de escena:** Puedes solicitar el cambio en cualquier momento mediante `SceneManager::instance().changeScene("NombreEscena")`.
-* **Navegación global:** Pulsar la tecla `'V'` vuelve a la escena por defecto `EmptyScene`.
+Pac-Man cambia de dirección en las intersecciones: pulsa la tecla con antelación y girará al llegar al centro de la celda.
 
----
+### Elementos del juego
 
+| Elemento | Aspecto | Qué hace |
+|---|---|---|
+| Muros | Azul | Bloquean el paso |
+| Píldoras | Amarillas, pequeñas | Se comen al tocarlas |
+| Píldoras grandes | Amarillas, grandes | Se comen igual que las normales |
+| Fantasmas | Rojos | Se mueven solos eligiendo una dirección al azar en cada intersección. Si te tocan, mueres |
+| Plataformas de salto | Naranjas | Te impulsan hacia arriba cuando pasas por encima |
+| Bloques | Grises, grandes | Caen del cielo, se quedan fijos y cortan el paso |
+| Viento | Partículas azul claro | Indican la dirección del viento |
 
-  ## 🛠️ Flujo de Trabajo y Metodología de Entrega
+Consejos:
 
-Para la realización y evaluación de las prácticas del curso, se seguirá estrictamente el flujo de trabajo basado en **Fork y Git Tags**. Esto permite al profesorado realizar un seguimiento continuo de vuestro historial de commits y evaluar cada entrega de forma transparente.
+- Si un bloque te corta el camino, puedes saltarlo con una plataforma de salto.
+- Mientras vuelas por encima de los muros apenas puedes controlar a Pac-Man: el viento decide hacia dónde caes.
+- Los fantasmas también usan las plataformas si pasan por encima.
 
-### 1. Preparación de tu repositorio (Fork)
+## Mapa (`map.txt`)
 
-1. Haz un **Fork** de este repositorio a tu cuenta personal de GitHub mediante el botón `Fork` (esquina superior derecha).
-2. Clona **tu fork** en tu equipo local:
-   ```bash
-   git clone [https://github.com/TU_USUARIO/SimulacionFisicaVideojuegos.git](https://github.com/TU_USUARIO/SimulacionFisicaVideojuegos.git)
-   cd SimulacionFisicaVideojuegos 
-   ```
+El laberinto se lee de `map.txt`. La primera línea indica el número de **columnas y filas**, y el resto son los caracteres de cada celda:
 
-3. Asegúrate de que el repositorio sea público (o privado dando acceso de lectura al profesorado de la asignatura)
+| Carácter | Significado |
+|---|---|
+| `x` | Muro |
+| `-` | Celda vacía |
+| `o` | Píldora |
+| `O` | Píldora grande |
+| `P` | Posición inicial de Pac-Man |
+| `g` | Fantasma |
+| `J` | Plataforma de salto |
+| `n` | Casa de los fantasmas (no transitable) |
 
-## 2. Desarrollo de las prácticas
+Se puede modificar el mapa y volver a entrar en la escena para probarlo, sin recompilar.
 
-- Cada alumno trabajará directamente sobre su propio fork.
+## Estructura del proyecto
 
-- Se requiere realizar commits frecuentes y descriptivos. El historial de control de versiones forma parte de la evaluación continua.
+| Carpeta | Contenido |
+|---|---|
+| `FinalProject/` | Clases del proyecto: `FinalScene` (la escena), `Character`, `PacMan`, `Ghost`, `Map`, `JumpPlatform` y `GameEvents` |
+| `Particle/` y `Forces/` | Sistema de partículas, generadores de partículas y generadores de fuerzas (viento, explosión, etc.) |
+| `Practica5/` | Sistema de sólidos rígidos (`SistemaSolidoRigido`) y sus generadores de fuerza (gravedad, viento, muelle) |
+| `Scenes/` | Clase base `Scene`, gestor de escenas y las escenas de las prácticas |
+| `Utils/` | Vectores y distribuciones de probabilidad |
+| `map.txt` | Mapa del laberinto |
 
- ## 3. Entrega mediante Etiquetas (Git Tags)
- 
- Para entregar cada una de las prácticas del cuatrimestre, deberás crear una etiqueta (tag) anotada en el commit final que corresponda a dicha entrega y subirla a GitHub.
- 
- ### Nomenclatura oficial de etiquetas:
- 
-|Entrega                              |   Nombre del Tag  |Comando de creación |
-| :--- | :---: | :--- |
-| Proyecto intermedio  | v1.0-Intermedio    |     git tag -a v1.0-Intermedio -m "Proyecto intermedio" |
-| Proyecto Final                          | v2.0-Final  |    git tag -a v2.0-Final -m "Entrega Proyecto Final" |
+La memoria del proyecto describe los modelos físicos y los ficheros y líneas donde se implementa cada requisito.
 
-### Pasos para publicar el Tag en GitHub:
+## Físicas empleadas
 
-```bash
-
-# 1. Crear la etiqueta localmente tras el commit final de la práctica
-
-git tag -a v1.0-P1 -m "Entrega de la Practica 1"
-
-# 2. Subir la etiqueta al repositorio remoto
-
-git push origin v1.0-P1 
-```
-
-
-⚠️ Importante: La fecha de entrega oficial se tomará del timestamp asignado por GitHub al hacer el git push del tag. Las entregas fuera de plazo no serán evaluadas salvo causa justificada.
-
-## 💻 Requisitos del Sistema e Instalación
-
-### Requisitos de Software
-
-- **Sistema Operativo:** Windows 10 / 11 (64-bit).
-
-- **Entorno de Desarrollo:** Visual Studio 2019 o Visual Studio 2022 / 2025.
-
-- **Cargas de Trabajo en VS:** Desarrollo para el escritorio con C++ (incluyendo SDK de Windows 10/11 y MSVC v142/v143).
-
-### Compilación y Ejecución
-
-1. Abre la solución skeleton/game.sln con Visual Studio.
-
-2. Selecciona la configuración Debug o Release y la plataforma obligatoria x64 (PhysX requiere 64 bits).
-
-3. Las dependencias externas (FreeGLUT / PhysX SDK) se restauran automáticamente vía NuGet al compilar el proyecto por primera vez.
-
-4. Presiona F5 para compilar y lanzar la ventana de renderizado.
-
-    
-## 📂 Estructura del Repositorio
-
-    SimulacionFisicaVideojuegos/
-
-    ├── .gitignore          # Filtro de archivos temporales de VS y paquetes NuGet
-
-    ├── README.md           # Guía e instrucciones del proyecto
-
-    └── skeleton/           # Proyecto base en C++
-
-        ├── game.sln        # Solución de Visual Studio
-
-        ├── game.vcxproj    # Archivo de proyecto Visual C++
-
-        ├── main.cpp        # Punto de entrada de la aplicación
-
-        ├── Render/         # Modulo de renderizado base (Camera, Render)
-
-        └── RenderUtils.*   # Utilidades gráficas y callbacks de teclado/ratón
-        	
-        ├── Scene.h / .cpp  # Clase base abstracta para escenas
-    
-	    ├── SceneManager.*  # Gestor global (Singleton) de cambio de escenas
-    
-	    ├── EmptyScene.h    # Plantilla de escena inicial de ejemplo
-
-
-## ⚠️ Resolución de Problemas Frecuentes
-
-
-Memoria y RenderItem: Cuando crees transformaciones en el heap con new physx::PxTransform(...), asegúrate de llamar a m_renderItem->release() y hacer delete transform en el cleanup() de tu escena para evitar datos corruptos al cambiar de práctica.
-
-
-Asegúrate de que la plataforma seleccionada en Visual Studio sea x64 y no x86. Si el problema persiste, limpia la solución (Compilar $\rightarrow$ Limpiar solución) y fuerza la restauración de paquetes NuGet (Herramientas $\rightarrow$ Gestor de paquetes NuGet $\rightarrow$ Restaurar).
-
-Asegúrate de no modificar la carpeta skeleton/packages/. El archivo .gitignore del repositorio está configurado para omitirla y evitar subir binarios pesados al control de versiones.
-
-## 👨‍🏫 Profesorado y Tutorías
-
-**Profesores:** Raúl Fernández y Lía García
-
-**Departamento:** Arquitectura de Computadores y Automática.
-
-**Ubicación:** Despacho 2.225, Segunda planta.  Facultad de Físicas.
-
+- Sólidos rígidos de PhysX: personajes dinámicos, muros estáticos y triggers (píldoras y plataformas).
+- Movimiento por fuerzas, con una fuerza de dirección que lleva a cada personaje a su velocidad de marcha.
+- Dos sistemas de partículas, uno de viento y otro de explosión, con distribuciones de probabilidad, vida limitada y masas distintas.
+- Generadores de fuerzas: arrastre del viento, explosión con frente de onda y ráfaga.
+- Muelle en las plataformas de salto.
+- Sistema de sólidos rígidos que genera los bloques que caen.
+- Orientación de los personajes con un cuaternión calculado a mano.

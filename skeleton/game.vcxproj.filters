@@ -78,7 +78,6 @@
     <ClCompile Include="Practica5\SolidoRigido.cpp" />
     <ClCompile Include="Practica5\TorbellinoSR.cpp" />
     <ClCompile Include="Practica5\VientoSR.cpp" />
-    <ClCompile Include="FinalProject\Cannon.cpp" />
     <ClCompile Include="Practica5\MuelleSR.cpp" />
     <ClCompile Include="FinalProject\JumpPlatform.cpp" />
   </ItemGroup>
@@ -198,7 +197,6 @@
     <ClInclude Include="Practica5\SolidoRigido.h" />
     <ClInclude Include="Practica5\TorbellinoSR.h" />
     <ClInclude Include="Practica5\VientoSR.h" />
-    <ClInclude Include="FinalProject\Cannon.h" />
     <ClInclude Include="FinalProject\GameEvents.h" />
     <ClInclude Include="FinalProject\JumpPlatform.h" />
     <ClInclude Include="Practica5\MuelleSR.h" />

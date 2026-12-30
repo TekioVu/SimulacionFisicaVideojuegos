@@ -366,11 +366,11 @@ void FinalScene::createWindSystem()
     const float sizeZ = (mapRows - 1) * cell;
 
     const float life = 2.5f;
-    const float margin = WIND_SPEED * life * 0.6f;   // margen en todos los lados: vale para cualquier direccion
+    const float margin = WIND_SPEED * life * 0.6f;  
 
     ParticleModel windModel;
     windModel.pos = Vector3D{ sizeX * 0.5f, 2.0f, sizeZ * 0.5f };
-    windModel.vel = Vector3D{ 0.0f, 0.0f, 0.0f };    // las acelera el generador
+    windModel.vel = Vector3D{ 0.0f, 0.0f, 0.0f };   
     windModel.acc = Vector3D{ 0.0f, 0.0f, 0.0f };
     windModel.damping = 1.0f;
     windModel.radius = 0.25f;
@@ -403,8 +403,7 @@ void FinalScene::createWindSystem()
     forces.push_back(windGen);
     particleSystems.push_back(new ParticleSystem(windModel, windInfo, forces));
 
-    // Direccion inicial aleatoria
-    windAngle = windTarget = (float)UniformDistribution(0.0, 6.2831853);
+    windAngle = windTarget = (float)UniformDistribution(0.0, 6.2831853); //Entre 0 y 2Pi
     windTimer = 0.0f;
     setWindDirection(std::cos(windAngle), std::sin(windAngle));
 }
@@ -424,16 +423,14 @@ void FinalScene::updateWind(double dt)
     if (!windGen) return;
     const float TWO_PI = 6.2831853f;
 
-    // De vez en cuando, nuevo objetivo aleatorio
     windTimer += (float)dt;
     if (windTimer >= windNextChange) {
         windTimer = 0.0f;
         windTarget = (float)UniformDistribution(0.0, TWO_PI);
-        windNextChange = (float)UniformDistribution(6.0, 12.0);   // entre 6 y 12 s
+        windNextChange = (float)UniformDistribution(6.0, 12.0);  
     }
 
-    // Girar hacia el objetivo por el camino mas corto, a velocidad limitada
-    float diff = std::remainder(windTarget - windAngle, TWO_PI);  // en [-pi, pi]
+    float diff = std::remainder(windTarget - windAngle, TWO_PI); 
     float maxStep = WIND_TURN_RATE * (float)dt;
     windAngle += std::clamp(diff, -maxStep, maxStep);
 
@@ -452,22 +449,22 @@ void FinalScene::spawnExplosion(const physx::PxVec3& p)
     m.pos = c;
     m.vel = Vector3D{ 0.0f, 0.0f, 0.0f };
     m.acc = Vector3D{ 0.0f, 0.0f, 0.0f };
-    m.damping = 0.995f;                           // pierden poca velocidad: salen lejos
+    m.damping = 0.995f;                          
     m.radius = 1.4f;
     m.lifeTime = 0.7f;
-    m.color = Vector3D{ 1.0f, 0.85f, 0.1f };      // amarillo
+    m.color = Vector3D{ 1.0f, 0.85f, 0.1f };     
     m.opacity = 1.0f;
     m.mass = 2.0f;
 
     ParticleGeneratorInfo info;
     info.pos = VectorSpec(NORMAL);
-    info.pos.variability = { 3.0, 3.0, 3.0 };     // nube esferica alrededor de Pac-Man
+    info.pos.variability = { 3.0, 3.0, 3.0 };  
     info.vel = VectorSpec(NORMAL);
-    info.vel.variability = { 8.0, 8.0, 8.0 };     // gaussiana isotropa: sin direccion preferente
+    info.vel.variability = { 8.0, 8.0, 8.0 };     
     info.acc = VectorSpec(UNIFORM);
     info.acc.variability = { 0.0, 0.0, 0.0 };
     info.color = VectorSpec(UNIFORM);
-    info.color.variability = { 0.0, 0.15, 0.0 };  // de amarillo a naranja
+    info.color.variability = { 0.0, 0.15, 0.0 }; 
     info.damping = ScalarSpec(UNIFORM);
     info.damping.variability = { 0.004 };
     info.radius = ScalarSpec(UNIFORM);
@@ -532,12 +529,11 @@ void FinalScene::updateBlocks()
         physx::PxRigidDynamic* d = s->comprobarDinamico();
         if (!d) continue;
         const auto flags = d->getRigidDynamicLockFlags();
-        if (flags.isSet(PxRigidDynamicLockFlag::eLOCK_LINEAR_X)) continue;   // ya fijado
+        if (flags.isSet(PxRigidDynamicLockFlag::eLOCK_LINEAR_X)) continue; 
 
         const physx::PxVec3 p = d->getGlobalPose().p;
         const physx::PxVec3 v = d->getLinearVelocity();
 
-        // Aterrizado (en el suelo o sobre un muro) y casi parado: se bloquea en los 6 ejes
         if (p.y < BLOCK_SIZE + RAIN_HALF + 1.0f && v.magnitude() < 0.4f) {
             d->setRigidDynamicLockFlags(
                 PxRigidDynamicLockFlag::eLOCK_LINEAR_X | PxRigidDynamicLockFlag::eLOCK_LINEAR_Y |
@@ -546,7 +542,7 @@ void FinalScene::updateBlocks()
             continue;
         }
 
-        // Cayendo sobre Pac-Man: lo aplasta (reutiliza la muerte normal)
+        // Cayendo sobre Pac-Man: lo aplasta
         if (pacman && !dying && v.y < -2.0f) {
             const physx::PxVec3 q = p - pacman->getPosition();
             const float r = RAIN_HALF + pacman->getRadius();

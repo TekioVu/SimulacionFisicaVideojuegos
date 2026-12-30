@@ -59,6 +59,13 @@ private:
 	static constexpr float EXPLOSION_K = 40000.0f;
 	static constexpr float EXPLOSION_TAU = 1.0f;   
 
+	// Lluvia cubos
+	static constexpr float RAIN_HEIGHT = 45.0f;
+	static constexpr float RAIN_PERIOD = 4.0f;    
+	static constexpr float RAIN_HALF = 4.0f;   
+	static constexpr float RAIN_DENSITY = 60.0f;   
+	static constexpr float RAIN_LIFE = 25.0f;  
+
 	// ======================= Construccion del escenario =======================
 	void ReadMap();
 	void addRenderItem(physx::PxShape* shape, const Vector3& pos, const Colors& color);
@@ -79,6 +86,10 @@ private:
 	void spawnExplosion(const physx::PxVec3& pos);
 	void updateExplosions(double dt);
 
+	// ======================= Lluvia cubos =======================
+	void createRigidSystem();
+	void updateBlocks();
+
 	// ======================= Estado =======================
 	// 
 	//Escenario
@@ -91,6 +102,7 @@ private:
 	std::vector<StaticBody> walls;
 	std::vector<Pill*> pills;
 	std::vector<JumpPlatform*> platforms;
+	SistemaSolidoRigido* rigidSystem = nullptr;
 
 	//Personajes
 	PacMan* pacman = nullptr;
@@ -110,18 +122,4 @@ private:
 	float windTarget = 0.0f;                                    
 	float windTimer = 0.0f;
 	float windNextChange = 8.0f;      
-
-	// Constantes
-	static constexpr float RAIN_HEIGHT = 45.0f;
-	static constexpr float RAIN_PERIOD = 4.0f;    // s entre bloques (ahora son permanentes mientras viven)
-	static constexpr float RAIN_HALF = 4.0f;    // semilado: 8 de lado; el pasillo mide 10 y Pac-Man 8
-	static constexpr float RAIN_DENSITY = 60.0f;   // masa = 60 * 512 = 30720 (115 veces Pac-Man)
-	static constexpr float RAIN_LIFE = 25.0f;   // s que bloquean el paso
-	// Metodos
-	void createRigidSystem();
-	void updateBlocks();
-
-
-	// Estado
-	SistemaSolidoRigido* rigidSystem = nullptr;
 };

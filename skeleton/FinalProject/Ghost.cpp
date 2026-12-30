@@ -39,7 +39,7 @@ Ghost::~Ghost()
 
 void Ghost::calcNewDir(int r, int c, bool freeUp, bool freeDown, bool freeLeft, bool freeRight)
 {
-    if (actualDir != nextDir) return;   // ya hay un giro pendiente, que Map lo aplique
+    if (actualDir != nextDir) return;   
 
     bool free[5] = { false, freeRight, freeLeft, freeUp, freeDown };  
 

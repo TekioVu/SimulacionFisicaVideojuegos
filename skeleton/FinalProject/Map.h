@@ -3,8 +3,6 @@
 #include <string>
 #include <vector>
 
-// La rejilla solo sirve para DECIDIR (por donde puede ir cada personaje).
-// El movimiento y las colisiones los hace PhysX (Character::steer aplica fuerzas).
 class Map
 {
 public:
@@ -12,9 +10,8 @@ public:
 
     void load(const std::vector<std::string>& lines) { grid = lines; }
     void addCharacter(Character* c) { characters.push_back(c); }
-    void clearCharacters() { characters.clear(); }   // no los borra, son de la escena
+    void clearCharacters() { characters.clear(); }  
 
-    // Decide direcciones y aplica fuerzas. Llamar ANTES de gScene->simulate().
     void moveCharacters(double dt);
 
     struct Cell { int r, c; };

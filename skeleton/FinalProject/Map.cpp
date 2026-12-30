@@ -18,7 +18,7 @@ bool Map::canPass(int r, int c) const
     if (r < 0 || r >= (int)grid.size()) return false;
     if (c < 0 || c >= (int)grid[r].size()) return false;
     char ch = grid[r][c];
-    return ch != 'x' && ch != 'n';   // 'n' = casa de fantasmas, ver nota
+    return ch != 'x' && ch != 'n';  
 }
 
 bool Map::centerReached(const PxVec3& difference, const PxVec3& dir)
@@ -53,16 +53,12 @@ void Map::moveCharacter(double dt, Character* c)
         bool newDirFree = canPass(cell.r + (int)nd.z, cell.c + (int)nd.x);
 
         if (c->is180Turn()) {
-            // Media vuelta: siempre posible, se vuelve por donde se vino
             c->rotateToNewDirection();
         }
         else if (newDirFree) {
-            // Parado: gira ya. Giro de 90º: solo cuando ya ha pasado el centro de la celda.
-            // No se teletransporta: la fuerza de centrado de steer() lo alinea con el nuevo pasillo.
             if (c->getActualDir() == Character::NONE || centerReached(pos - center, dir))
                 c->rotateToNewDirection();
         }
-        // Si no se puede girar todavia, sigue con la direccion actual (el muro lo para PhysX)
     }
 
     c->steer(center);

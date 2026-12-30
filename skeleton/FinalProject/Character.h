@@ -1,13 +1,12 @@
 #pragma once
 #include <PxPhysicsAPI.h>
-#include "../RenderUtils.hpp"   // RenderItem, CreateShape, Vector4 (ajusta la ruta a tu proyecto)
+#include "../RenderUtils.hpp"  
 
 class Character
 {
 public:
     enum tDir { NONE, RIGHT, LEFT, UP, DOWN };
 
-    // Crea un cuerpo dinamico esferico, sin gravedad, bloqueado en Y y sin rotacion libre.
     Character(physx::PxPhysics* physics, physx::PxScene* scene, physx::PxMaterial* material,
         const physx::PxVec3& pos, float radius, const Vector4& color);
     virtual ~Character();
@@ -18,8 +17,6 @@ public:
     virtual void update(double dt) = 0;
     virtual void calcNewDir(int r, int c, bool freeUp, bool freeDown, bool freeLeft, bool freeRight) {}
 
-    // Aplica las fuerzas de movimiento (llamar antes de gScene->simulate).
-    // cellCenter = centro de la celda actual, para el centrado lateral en el pasillo.
     void steer(const physx::PxVec3& cellCenter);
 
     void rotateToNewDirection();
@@ -36,8 +33,8 @@ public:
     // Estado fisico
     physx::PxTransform getPose() const { return body->getGlobalPose(); }
     physx::PxVec3 getPosition() const { return body->getGlobalPose().p; }
-    void setPosition(const physx::PxVec3& p);          // teletransporte (p. ej. reaparecer)
-    void stop();                                        // anula velocidad y direccion
+    void setPosition(const physx::PxVec3& p);         
+    void stop();                                     
     physx::PxRigidDynamic* getBody() const { return body; }
 
     float getSpeed() const { return speed; }
@@ -63,12 +60,12 @@ protected:
     physx::PxShape* shape = nullptr;
     RenderItem* item = nullptr;
 
-    float speed = 20.0f;         // velocidad objetivo de marcha
+    float speed = 20.0f;         
     float mass = 1.0f;
-    float tau = 0.1f;            // tiempo de respuesta: menor = acelera/frena mas rapido
-    float centerGain = 8.0f;     // intensidad del centrado lateral en el pasillo
-    float bodyRadius = 0.0f;        // en protected
-    float control = 1.0f;          // control de velocidad
+    float tau = 0.1f;            
+    float centerGain = 8.0f;     
+    float bodyRadius = 0.0f;       
+    float control = 1.0f;        
 
     tDir actualDir = NONE;
     tDir nextDir = NONE;

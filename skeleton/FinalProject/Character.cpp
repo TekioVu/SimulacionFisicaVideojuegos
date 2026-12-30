@@ -13,7 +13,6 @@ Character::Character(PxPhysics* physics, PxScene* scene, PxMaterial* material,
     mass = body->getMass();
     bodyRadius = radius;
 
-    // El movimiento lo hacemos nosotros con fuerzas: sin gravedad, en el plano XZ y sin rodar.
     //body->setActorFlag(PxActorFlag::eDISABLE_GRAVITY, false);
     body->setRigidDynamicLockFlags(
         PxRigidDynamicLockFlag::eLOCK_ANGULAR_X |
@@ -30,7 +29,7 @@ Character::Character(PxPhysics* physics, PxScene* scene, PxMaterial* material,
 Character::~Character()
 {
     if (item) { item->release(); item = nullptr; }
-    if (body) { body->release(); body = nullptr; }   // lo saca de la escena
+    if (body) { body->release(); body = nullptr; }  
 }
 
 void Character::steer(const PxVec3& cellCenter)
@@ -39,7 +38,6 @@ void Character::steer(const PxVec3& cellCenter)
     PxVec3 v = body->getLinearVelocity();
     v.y = 0.0f;
 
-    // Desvio respecto al centro del pasillo, solo en el eje perpendicular a la marcha
     PxVec3 off = cellCenter - getPosition();
     off.y = 0.0f;
     PxVec3 lateral = off - dir * off.dot(dir);
@@ -61,7 +59,6 @@ void Character::rotateToNewDirection()
 
 void Character::rotate(const PxQuat& q)
 {
-    // Con la rotacion bloqueada, el yaw se fija directamente en la pose
     PxTransform t = body->getGlobalPose();
     t.q = q;
     body->setGlobalPose(t);
