@@ -43,7 +43,6 @@ void Ghost::calcNewDir(int r, int c, bool freeUp, bool freeDown, bool freeLeft, 
 
     bool free[5] = { false, freeRight, freeLeft, freeUp, freeDown };  
 
-    // Delante bloqueado o parado
     bool blocked = (actualDir == NONE) || !free[actualDir];
     bool newCell = (r != lastR || c != lastC);
     if (!blocked && !newCell) return;  

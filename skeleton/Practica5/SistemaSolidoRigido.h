@@ -35,6 +35,11 @@ public:
 	void activarMuelle(bool activa);
 	void activarTorbellino(bool activa);
 
+	inline void setOrigen(Vector3 origen) { _origen = origen; }
+	inline void setDispersion(Vector3 semiancho) { _semiancho = semiancho; }   
+	inline void setFrecuencia(float segundos) { _frecuencia = segundos; }
+	inline void setTamano(Vector3 mitades) { _mitades = mitades; }
+	inline void setVida(float segundos) { _vidaCaja = segundos; }
 
 	inline const std::vector<SolidoRigido*>& getSolidos() const { return _solidos; }
 
@@ -70,6 +75,9 @@ protected:
 
 	Vector3 _origen;
 	Vector3 _velocidadMedia;
+	Vector3 _semiancho;
+	Vector3 _mitades; 
+	float _vidaCaja;
 
 	std::mt19937 _rng;
 	std::uniform_real_distribution<float> _u;

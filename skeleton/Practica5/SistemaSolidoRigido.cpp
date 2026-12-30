@@ -13,9 +13,14 @@ SistemaSolidoRigido::SistemaSolidoRigido(PxPhysics* physics, PxScene* scene) : _
 	_gravedadActiva = false;
 	_vientoActivo = false;
 	_torbellinoActivo = false;
+	_muelleActivo = false;
 
 	_origen = Vector3(0.0f, 20.0f, 0.0f);
 	_velocidadMedia = Vector3(0.0f, 0.0f, 0.0f);
+	_mitades = Vector3(1.0f, 1.0f, 1.0f);  
+	_vidaCaja = 15.0f;
+
+	_semiancho = Vector3(5.0f, 0.0f, 5.0f);   
 }
 
 SistemaSolidoRigido::~SistemaSolidoRigido()
@@ -94,11 +99,11 @@ void SistemaSolidoRigido::generadorSR()
 	const float desviacion = 2.0f;
 	std::normal_distribution<float> gauss(media, desviacion);
 
-	Vector3 pos = _origen + Vector3(_u(_rng), 0.0f, _u(_rng)) * 5.0f;
+	Vector3 pos = _origen + Vector3(_u(_rng) * _semiancho.x, 0.0f, _u(_rng) * _semiancho.z);
 	Vector3 vel = _velocidadMedia + Vector3(gauss(_rng), gauss(_rng), gauss(_rng));
-	Vector4 color(0.2f, 0.6f, 1.0f, 1.0f);
+	Vector4 color(0.55f, 0.55f, 0.6f, 1.0f);
 
-	SolidoRigido* nuevo = crearCajaDinamica(_physics, _scene, PxTransform(pos), Vector3(1.0f, 1.0f, 1.0f), _densidad, color, 15.0f);
+	SolidoRigido* nuevo = crearCajaDinamica(_physics, _scene, PxTransform(pos), _mitades, _densidad, color, _vidaCaja);
 	nuevo->comprobarDinamico()->setLinearVelocity(vel);
 
 	agregar(nuevo);

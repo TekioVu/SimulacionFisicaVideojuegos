@@ -21,8 +21,9 @@ Character::Character(PxPhysics* physics, PxScene* scene, PxMaterial* material,
         PxRigidDynamicLockFlag::eLOCK_ANGULAR_Z);
     body->setSolverIterationCounts(8, 2);
     body->userData = this;
-    scene->addActor(*body);
+    body->setMaxDepenetrationVelocity(5.0f);
 
+    scene->addActor(*body);
     item = new RenderItem(shape, body, color);
 }
 

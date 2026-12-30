@@ -5,6 +5,7 @@
 #include "../Forces/WindGenerator.h"
 #include "../Forces/ExplosionGenerator.h"
 #include "../Practica5/VientoSR.h"
+#include "../Practica5/SistemaSolidoRigido.h"
 #include "../RenderUtils.hpp"
 #include "PacMan.h"
 #include "Ghost.h"
@@ -108,5 +109,19 @@ private:
 	float windAngle = 0.0f;                                     
 	float windTarget = 0.0f;                                    
 	float windTimer = 0.0f;
-	float windNextChange = 8.0f;                                
+	float windNextChange = 8.0f;      
+
+	// Constantes
+	static constexpr float RAIN_HEIGHT = 45.0f;
+	static constexpr float RAIN_PERIOD = 4.0f;    // s entre bloques (ahora son permanentes mientras viven)
+	static constexpr float RAIN_HALF = 4.0f;    // semilado: 8 de lado; el pasillo mide 10 y Pac-Man 8
+	static constexpr float RAIN_DENSITY = 60.0f;   // masa = 60 * 512 = 30720 (115 veces Pac-Man)
+	static constexpr float RAIN_LIFE = 25.0f;   // s que bloquean el paso
+	// Metodos
+	void createRigidSystem();
+	void updateBlocks();
+
+
+	// Estado
+	SistemaSolidoRigido* rigidSystem = nullptr;
 };
