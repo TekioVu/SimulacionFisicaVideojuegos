@@ -3,7 +3,6 @@
 Proyecto final de la asignatura. Una versión en 3D del clásico Pac-Man, hecha con **PhysX** y con efectos físicos añadidos: plataformas de salto, viento, ráfagas, bloques que caen y explosiones.
 
 **Autor:** Sergio Valiente Urueña
-**Release del proyecto final:** `[TAG]` (completar con el nombre del release en GitHub)
 
 ## Objetivo
 
@@ -11,7 +10,7 @@ Come todas las píldoras del laberinto y evita que los fantasmas te atrapen. Si 
 
 Además del laberinto clásico, hay tres elementos que cambian el juego:
 
-- **Plataformas de salto (naranjas):** te lanzan por encima de los muros.
+- **Plataformas de salto (amarillas):** te lanzan por encima de los muros.
 - **Viento:** el viento cambia de dirección de forma aleatoria y, si saltas por encima de los muros, una ráfaga te arrastra en esa dirección. Las partículas azul claro indican hacia dónde sopla.
 - **Bloques que caen:** cada pocos segundos cae un bloque gris sobre el laberinto. Al aterrizar se queda fijo y corta el paso, y si te cae encima, mueres.
 
