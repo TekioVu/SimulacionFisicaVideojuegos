@@ -91,12 +91,12 @@ void FinalScene::update(double dt)
         auto* jp = static_cast<JumpPlatform*>(c.platform->userData);
         auto* d = c.body->is<physx::PxRigidDynamic>();
         if (!jp || !d) continue;
-        if (!d->userData) continue;                               // <- solo personajes, no las cajas del sistema
-        if (!jp->covers(d->getGlobalPose().p, 4.0f)) continue;   // par obsoleto: ignorar
+        if (!d->userData) continue;                              
+        if (!jp->covers(d->getGlobalPose().p, 4.0f)) continue;   
         jp->apply(d);
     }
 
-    // 3) Muerte de Pac-Ma
+    // 3) Muerte de Pac-Man
     if (dying) {
         dyingTime += (float)dt;
         if (dyingTime >= DEATH_TIME) {
@@ -248,7 +248,7 @@ void FinalScene::addPill(physx::PxShape* shape, const physx::PxVec3& pos, bool p
 
 void FinalScene::addPerimeter(int cols, int rows)
 {
-    const float T = 2.5f;                         // semigrosor de los muros exteriores
+    const float T = 2.5f;                         
 
     // Extension del laberinto (la celda (i,j) esta centrada en (j*2B, i*2B) y mide 2B)
     const float minX = -BLOCK_SIZE;
@@ -264,7 +264,7 @@ void FinalScene::addPerimeter(int cols, int rows)
 
     struct Side { physx::PxVec3 half, pos; };
     const Side sides[4] = {
-        { { W * 0.5f + 2 * T, halfH, T },{ cx, cy, minZ - T } },   // norte (cierra tambien las esquinas)
+        { { W * 0.5f + 2 * T, halfH, T },{ cx, cy, minZ - T } },   // norte 
         { { W * 0.5f + 2 * T, halfH, T },{ cx, cy, maxZ + T } },   // sur
         { { T, halfH, D * 0.5f },{ minX - T, cy, cz } },           // oeste
         { { T, halfH, D * 0.5f },{ maxX + T, cy, cz } },           // este
@@ -287,11 +287,11 @@ void FinalScene::processEvents()
     for (auto actor : events.eatenPills) {
         Pill* p = static_cast<Pill*>(actor->userData);
         auto it = std::find(pills.begin(), pills.end(), p);
-        if (it == pills.end()) continue;          // duplicado: ya comida
+        if (it == pills.end()) continue;         
 
-        // if (p->power) { ... aqui activarias el modo "fantasmas asustados" ... }
+        
         p->item->release();
-        p->actor->release();                      // lo saca de la escena
+        p->actor->release();                      
         delete p;
         pills.erase(it);
     }
@@ -338,7 +338,7 @@ void FinalScene::updateFlight(Character* c, double dt, bool frozen)
                 f.time = 0.0f;
             }
         }
-        if (p.y < BLOCK_SIZE) f.armed = true;     // vuelve a estar listo en los pasillos
+        if (p.y < BLOCK_SIZE) f.armed = true;     
     }
     else {
         f.time += (float)dt;
